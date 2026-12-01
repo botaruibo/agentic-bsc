@@ -1,0 +1,1135 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>衡策一期技术方案 · 战略规划与基础平台</title><style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{font:16px/1.75 system-ui,-apple-system,"PingFang SC",sans-serif;color:#233743;background:#f7f9f6;margin:0}nav{position:sticky;top:0;background:#153d3b;color:white;padding:10px max(4vw,calc((100vw - 1120px)/2));display:flex;gap:18px;align-items:center;z-index:2;white-space:nowrap;overflow:auto}nav a{color:white;text-decoration:none;font-size:14px}main{max-width:1190px;margin:auto;padding:18px 34px 72px}section{scroll-margin-top:60px}h1{font-size:clamp(28px,3.5vw,46px);line-height:1.25;letter-spacing:-.03em;margin:35px 0 15px}h2{border-top:2px solid #aac3c1;padding-top:22px;margin-top:44px;color:#135550}h3{color:#256867;margin-top:28px}a{color:#09665e}pre{background:#eff2ef;padding:14px;border:1px solid #d8e0dc;border-radius:7px;overflow:auto;font-size:13px}code{overflow-wrap:anywhere;color:#26534e}pre code{color:#263c40}figure{margin:20px 0;background:white;border:1px solid #c9d8d5;border-radius:10px;padding:10px;overflow:auto}figure svg{display:block;width:100%;height:auto;min-width:620px}figcaption{font-size:12px;color:#56736d}.table{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;background:white}td,th{padding:8px 11px;border:1px solid #d5dfda;vertical-align:top;text-align:left}th{background:#e6eeea}li{margin:5px 0}@media(max-width:600px){main{padding:10px 14px 45px}nav{padding:8px 14px;gap:12px}p,li{overflow-wrap:anywhere}}@media print{nav{position:static}body{background:white}figure,tr{break-inside:avoid}main{max-width:none;padding:0}}</style><nav><b>衡策 · 技术评审</b><a href="#design">总体与详细设计</a><a href="#model">数据模型</a><a href="#api">接口索引</a></nav><main><section id="design"><h1>衡策一期技术方案：战略规划与基础平台</h1>
+<p>技术评审稿 1.2 ｜ 2026-11-29 ｜ React + Node.js + TypeScript ｜ 首发 SQLite，预留 MySQL</p>
+<p><strong>1.2 变更：规划生命周期。</strong> OpenAPI 共 55 个操作，新增目标与行动计划的 DELETE、POST <code>/void</code>。删除和作废沿用编辑权限，均校验对象范围与 <code>If-Match</code>。界面先展示具名确认提示，取消不调用 API；服务端独立复核状态。目标仍有有效子计划则返回 409，不做隐式级联。</p>
+<p>迁移 004 按租户和节点 ID 从全部历史发布快照回填 <code>ever_published</code>。成功发布时同事务标记参与发布的活动节点；修改节点不清除该标记。删除／作废使用单个写事务：核对状态、退出现行树、解除当前对齐关系、递增节点及地图修订号、记录独立审计事件。未发布节点使用逻辑删除以满足不可变版本和外键约束。发布回放按原快照、按权限读取；工作树和进度计算只取活动节点。旧属性缺失的快照不重写。详细接口见<a href="%E6%8E%A5%E5%8F%A3%E7%B4%A2%E5%BC%95.md">接口索引</a>，状态映射见<a href="%E6%95%B0%E6%8D%AE%E6%A8%A1%E5%9E%8B.md">数据模型</a>。</p>
+<p><strong>1.1 变更：</strong> 指标独立取数、目标经衡量项引用；新增来源、类型、维护人、周期汇总和近期序列。执行数据库迁移 003，API 契约 1.1 共 51 个操作。新增能力和迁移规则以 §5.5、数据模型 §3 为准。</p>
+<p><strong>1.2 展示补充：衡量项完成率。</strong> 复用现有模型和 55 个 API 操作，浏览器直接计算当前完成率及阈值编辑预览。OpenAPI 1.2.1 仅补充字段语义，无新增迁移、端点或写入字段；历史快照规则版本不变。</p>
+<p><strong>1.5 展示补充：各层计划进度与历史有效值。</strong> 首页、规划列表、树形画板、目标和计划详情共享实际值/阈值/完成率/周期展示。公司与领域按可见目标统计目标达标比例、必达项达标数及未知数，不平均指标完成率；行动计划注明进度来自所属目标。手动指标本期缺失时，服务端提供独立只读展示投影，查找所选手动版本对应序列的最近有效周期（不限四期或1200期），使用原有周期汇总与更正规则，0 不视为缺失。本期冲突不回退，历史冲突可跳过，观测和接收时间均不得晚于取数时点。目标开始前不回退，结束后以结束日所属周期为上界；计算指标不回退。历史参考不更新当前健康状态、不回写 series/快照；asOf 不附带当前投影。前端回退时标明周期与“历史参考”，不产生跨空期环比。</p>
+<p><strong>交付目标：</strong> 企业从空租户出发，建立组织、成员和五个固定角色，在「公司战略规划 → 领域 → 目标 → 行动计划」中明确谁负责、谁可见；录入指标观测后能查看有证据的目标进展，发布并回放某一版规划。战略规划可独立使用，部署和数据均不依赖行动执行服务。</p>
+<p><strong>阅读路径：</strong> 本文说明业务、模块和实现方式；<a href="%E6%8E%A5%E5%8F%A3%E7%B4%A2%E5%BC%95.md">界面/API 索引</a>按操作查接口；<a href="openapi.json">OpenAPI 3.1 契约</a>给出每个请求与响应字段（缺失周期值使用标准 JSON Schema null）；<a href="%E6%95%B0%E6%8D%AE%E6%A8%A1%E5%9E%8B.md">独立数据模型</a>说明领域 ER、表职责和约束；<a href="001_initial.sqlite.sql">SQLite 基线</a>与 002、003、004 增量迁移组成当前结构。文中的图均为本地 SVG，无外部服务依赖。</p>
+<h2>1. 范围与需求依据</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>需求依据</th>
+<th>一期裁剪与设计决定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enterprise-cockpit-prd.md</code> v0.6，§3.4、§5–8（含 §8.2.1）、§15、§19</td>
+<td>最新范围优先于全量 PRD 的 P0 列表。指标独立存数，目标只引用；采用五固定角色、现有菜单交互。</td>
+</tr>
+<tr>
+<td><code>hengce-unified-prototype.html</code>：<code>renderAdminModel</code>、<code>renderStrategyJourneyTree</code>、<code>renderTeam</code>、<code>planAccess</code>、<code>canConfigTactic</code></td>
+<td>管理员走平台管理；总经理在团队建部门、在已有目标下建计划；两个入口共用命令和 DTO。原型本机保存/邮箱切换身份只是演示，正式实现使用服务端认证与存储。</td>
+</tr>
+<tr>
+<td><code>strategy-execution-erd.html</code> §01、03、05、06</td>
+<td>沿用稳定身份＋不可变版本、地图版本即整树快照、观测驱动进度；角色数以最新 §3.4 的五个为准。领域身份不绑定“销售”等行业词。</td>
+</tr>
+<tr>
+<td><code>strategy-execution-erd.html</code> §07 SOP 模型与设置</td>
+<td>一期只保留 <code>sop_definition / sop_version / sop_step / sop_acceptance_criterion</code> 与计划钉版；执行设置合并进版本行，适用范围、角色绑定、能力调用和运行实例留二期执行册。</td>
+</tr>
+<tr>
+<td>通用 REST API 约定</td>
+<td>采用复数资源、小驼峰、v1、List/Get/Create/Update/Delete、Result 外壳与 data 内分页、集中异常处理和 OpenAPI。成功码统一使用<strong>字符串</strong>；实现以 Node.js 技术栈为准。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一期上线：</strong> 租户引导与工作区设置、本地账号/会话、组织与成员任职、角色矩阵、敏感范围、战略树、目标对齐、行动计划、精简 SOP 库与计划钉版、版本发布/历史、指标定义与手工观测、目标进展、简单经营复盘、配置与发布审计。</p>
+<p><strong>不进一期：</strong> 行动实例、Agent、派发、审批、回执、业务验收；SOP 适用范围、SOP 角色绑定、能力调用与运行实例；计费支付、跨系统取数、AD/LDAP/SSO 同步、通用报表设计器、自定义角色及任意表达式指标引擎。界面隐藏未交付菜单，不用模拟数填充。行动计划是经营责任对象；保存计划不会创建任务，也不表示已执行。首期仅固定三类树节点、四种方向的指标、手工取数及四张 SOP 表的精简方法库；以后扩展需独立契约。</p>
+<h2>2. 三种架构视图</h2>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="业务架构｜从公司初始化到经营复盘" viewBox="0 0 1020 506"><title>业务架构｜从公司初始化到经营复盘</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">业务架构｜从公司初始化到经营复盘</text><text x="20" y="102" class="num" text-anchor="start">治理基础</text><rect x="138.0" y="66" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="91" class="head" text-anchor="start">租户与身份</text><text x="152.0" y="114" class="small" text-anchor="start">开通工作区、停用成员、结束旧任职</text><rect x="577.0" y="66" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="91" class="head" text-anchor="start">组织与责任</text><text x="591.0" y="114" class="small" text-anchor="start">管理团队 → 部门团队</text><text x="591.0" y="132" class="small" text-anchor="start">负责人绑定稳定主体</text><line x1="560" y1="150" x2="560" y2="172" marker-end="url(#arrow)"/><text x="20" y="211" class="num" text-anchor="start">制定战略</text><rect x="138.0" y="175" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="200" class="head" text-anchor="start">策略管理员</text><text x="152.0" y="223" class="small" text-anchor="start">公司战略规划 → 领域 → 目标</text><rect x="577.0" y="175" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="200" class="head" text-anchor="start">总经理</text><text x="591.0" y="223" class="small" text-anchor="start">在获准目标下配置行动计划</text><text x="591.0" y="241" class="small" text-anchor="start">选择团队、责任人、敏感程度与已发布 SOP 版本</text><line x1="560" y1="259" x2="560" y2="281" marker-end="url(#arrow)"/><text x="20" y="320" class="num" text-anchor="start">衡量与复盘</text><rect x="138.0" y="284" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="309" class="head" text-anchor="start">指标与观测</text><text x="152.0" y="332" class="small" text-anchor="start">口径版本 → 目标值 → 手工观测及证据</text><rect x="577.0" y="284" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="309" class="head" text-anchor="start">管理层与成员</text><text x="591.0" y="332" class="small" text-anchor="start">按权限查看进度、对齐、复盘</text><text x="591.0" y="350" class="small" text-anchor="start">业务结果不自动归因于计划</text><line x1="560" y1="368" x2="560" y2="390" marker-end="url(#arrow)"/><text x="20" y="429" class="num" text-anchor="start">长期留痕</text><rect x="138.0" y="393" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="418" class="head" text-anchor="start">战略发布</text><text x="152.0" y="441" class="small" text-anchor="start">整树钉版：结构、内容与指标口径</text><rect x="577.0" y="393" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="418" class="head" text-anchor="start">历史解释</text><text x="591.0" y="441" class="small" text-anchor="start">快照锁定输入和规则</text><text x="591.0" y="459" class="small" text-anchor="start">当前访问策略过滤输出</text></svg></figure></p>
+<p><strong>业务架构</strong>描述责任分工。Admin 对战略根、领域、目标和平台配置负责；GM 承接目标、组建部门和配置行动计划，并为计划选择已发布的 SOP 版本；总监、组长及成员在获准范围读目标、填报或复盘。业务问责人、登录操作者、当前角色分别记录。</p>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="功能架构｜界面入口与领域服务" viewBox="0 0 1020 397"><title>功能架构｜界面入口与领域服务</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">功能架构｜界面入口与领域服务</text><text x="20" y="102" class="num" text-anchor="start">入口</text><rect x="138.0" y="66" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="91" class="head" text-anchor="start">登录与工作区</text><text x="152.0" y="114" class="small" text-anchor="start">会话、当前任职、可用能力</text><rect x="577.0" y="66" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="91" class="head" text-anchor="start">平台管理</text><text x="591.0" y="114" class="small" text-anchor="start">成员、组织、角色矩阵、战略模型、SOP 库、设置、记录</text><line x1="560" y1="150" x2="560" y2="172" marker-end="url(#arrow)"/><text x="20" y="211" class="num" text-anchor="start">规划</text><rect x="138.0" y="175" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="200" class="head" text-anchor="start">团队 / 计划与团队</text><text x="152.0" y="223" class="small" text-anchor="start">团队目录、战略树、行动计划配置与 SOP 钉版</text><rect x="577.0" y="175" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="200" class="head" text-anchor="start">对齐</text><text x="591.0" y="223" class="small" text-anchor="start">组织内目标关系</text><text x="591.0" y="241" class="small" text-anchor="start">跨组织目标层投影</text><line x1="560" y1="259" x2="560" y2="281" marker-end="url(#arrow)"/><text x="20" y="320" class="num" text-anchor="start">经营读取</text><rect x="138.0" y="284" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="309" class="head" text-anchor="start">指标</text><text x="152.0" y="332" class="small" text-anchor="start">定义、口径版本、目标阈值、手工填报</text><rect x="577.0" y="284" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="309" class="head" text-anchor="start">目标进展</text><text x="591.0" y="332" class="small" text-anchor="start">新鲜度、原始值、证据、复盘与历史回放</text></svg></figure></p>
+<p><strong>功能架构</strong>按使用场景组织：平台管理与计划与团队共享战略模型组件，团队与平台组织结构共享组织树；对齐页使用目标级投影，不能复用完整计划详情 DTO。当前完成率由 <code>web/measure-completion.ts</code> 统一计算，目标清单、详情和阈值预览复用；指标页提供独立实际值，不设置目标阈值。历史快照按固化结果展示。</p>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="系统架构｜同源 Web 与 Node.js 模块化单体" viewBox="0 0 1020 506"><title>系统架构｜同源 Web 与 Node.js 模块化单体</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">系统架构｜同源 Web 与 Node.js 模块化单体</text><text x="20" y="102" class="num" text-anchor="start">客户端</text><rect x="138.0" y="66" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="91" class="head" text-anchor="start">React + TypeScript</text><text x="152.0" y="114" class="small" text-anchor="start">路由 / 表单 / 角色能力提示</text><rect x="577.0" y="66" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="91" class="head" text-anchor="start">服务端状态</text><text x="591.0" y="114" class="small" text-anchor="start">TanStack Query · 按租户与身份隔离缓存</text><line x1="560" y1="150" x2="560" y2="172" marker-end="url(#arrow)"/><text x="20" y="211" class="num" text-anchor="start">接入</text><rect x="138.0" y="175" width="860.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="200" class="head" text-anchor="start">HTTPS · 同源反向代理</text><text x="152.0" y="223" class="small" text-anchor="start">/ 静态资源</text><text x="152.0" y="241" class="small" text-anchor="start">/api/v1 → Fastify</text><text x="152.0" y="259" class="small" text-anchor="start">身份来自 HttpOnly 会话 Cookie</text><line x1="560" y1="259" x2="560" y2="281" marker-end="url(#arrow)"/><text x="20" y="320" class="num" text-anchor="start">应用进程</text><rect x="138.0" y="284" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="309" class="head" text-anchor="start">接口适配层</text><text x="152.0" y="332" class="small" text-anchor="start">JSON Schema、会话、CSRF、鉴权</text><rect x="577.0" y="284" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="309" class="head" text-anchor="start">用例与领域</text><text x="591.0" y="332" class="small" text-anchor="start">IAM、组织、战略、SOP、指标、进度、审计</text><line x1="560" y1="368" x2="560" y2="390" marker-end="url(#arrow)"/><text x="20" y="429" class="num" text-anchor="start">持久化</text><rect x="138.0" y="393" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="152.0" y="418" class="head" text-anchor="start">仓储端口 + 工作单元</text><text x="152.0" y="441" class="small" text-anchor="start">SQLite 适配器（一期）</text><text x="152.0" y="459" class="small" text-anchor="start">MySQL 适配器（后续）</text><rect x="577.0" y="393" width="421.0" height="83" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="591.0" y="418" class="head" text-anchor="start">作业与运维</text><text x="591.0" y="441" class="small" text-anchor="start">同进程定时补算、SQLite 备份</text><text x="591.0" y="459" class="small" text-anchor="start">请求日志与业务审计分别处理</text></svg></figure></p>
+<p><strong>系统架构</strong>采用模块化单体。一个 Node API 进程和本地持久卷可完成一期部署；网络边界只在浏览器与 API 之间。域间通过应用端口协作，不互调私有仓储。React 页面只依赖类型化客户端。API 负责最终权限判断、事务与审计。与微服务相比，这个规模不需要分布式事务、消息中间件或独立鉴权服务；SQLite 也不适合横向扩多个写进程。</p>
+<h2>3. 领域划分与模型</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>限界上下文 / 模块</th>
+<th>聚合与值对象</th>
+<th>可写用例与只读契约</th>
+<th>事务不变量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>租户与身份 / Workspace、Session</td>
+<td>Tenant、Actor、User、Session；TenantSlug、EmailKey</td>
+<td>ProvisionTenant、CreateSession、ChangePassword；输出 ActorContext</td>
+<td>身份必须属于当前租户。会话不能携带永久权限副本；停用、换岗、改密后旧授权失效。</td>
+</tr>
+<tr>
+<td>组织与权限 / Directory、RBAC</td>
+<td>OrgUnit、Membership、Appointment、Role、Permission；Scope、EffectiveInterval</td>
+<td>CreateOrgUnit、UpdateMember；输出组织子树、任职和操作能力</td>
+<td>组织单父无环；一人一个有效主组织，一个有效租户角色；至少保留一个启用的人类 Admin。</td>
+</tr>
+<tr>
+<td>战略规划 / Structure、Tactics、Alignment、Publication</td>
+<td>StrategyMap、Area、Goal、TacticalPlan、MapVersion；OwnerRef、Sensitivity、TargetBinding</td>
+<td>创建/调整领域目标、配置计划、维护支撑边、发布；输出 AuthorizedTree 和 GoalOnlyProjection</td>
+<td>类型顺序固定；目标与计划有明确父节点；角色层级不改变对象可见性；发布内容不可修改。</td>
+</tr>
+<tr>
+<td>SOP 方法库 / SopCatalog、SopVersion</td>
+<td>SopDefinition、SopVersion、SopStep、AcceptanceCriterion；ExecutionMode、ApprovalMode</td>
+<td>创建 SOP、发布不可变版本、归档；输出当前版本与计划绑定候选</td>
+<td>版本发布后步骤和验收条件不可修改；只有同租户版本可被行动计划钉住；SOP 不授予执行权限。</td>
+</tr>
+<tr>
+<td>指标经营 / MetricCatalog、Observation、Progress、Review</td>
+<td>MetricDefinition、MetricVersion、MetricMeasure、Observation、ProgressSnapshot、ReviewNote；Decimal、BusinessPeriod、EvidenceRef</td>
+<td>指标改版、独立观测追加、周期汇总、所有引用目标重算、复盘</td>
+<td>指标无需先绑定目标即可取数；观测不含 goalId；更正不覆盖旧值；快照钉规则和输入。</td>
+</tr>
+<tr>
+<td>横切支撑 / Audit、Idempotency</td>
+<td>AuditEvent、RequestKey、ChangeSet</td>
+<td>供用例写事件、检索审计、去重</td>
+<td>审计和领域变更同一事务；幂等返回前重新做对象授权。</td>
+</tr>
+</tbody>
+</table></div>
+<p>依赖方向：规划向组织请求 <code>resolveScope(ctx)</code>、<code>validateOwner(orgId,userId)</code>，向指标目录请求 <code>requireMetricVersion(ids)</code>，向 SOP 目录请求 <code>requireSopVersion(versionId)</code>；指标经营仅读规划侧的 <code>GoalMeasurementContract{goalVersionId,targets,scope}</code>。SOP 目录不反向依赖规划，计划只保存 <code>sopVersionId</code>，不复制步骤正文。避免双向模块初始化：命令层通过注入的小接口编排；领域实体不 import React、Fastify、SQL 或其他模块 ORM 对象。表归属和基数详见<a href="%E6%95%B0%E6%8D%AE%E6%A8%A1%E5%9E%8B.md">数据模型</a>。</p>
+<h3>3.1 访问判定：角色、数据范围与敏感独立</h3>
+<p>顺序固定：身份与租户有效 → 有效任职 → 操作权限 → 对象范围 → 敏感门禁 → 投影字段。前半段通过不代表后半段通过。对象访问策略复用于列表、计数、搜索、详情、对齐、历史、指标证据和所有写请求；不可先分页再过滤或用未过滤的数量推断隐藏对象。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>平台与组织</th>
+<th>战略、行动计划与进展</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>admin</code> 策略管理员</td>
+<td>本租户设置、成员、组织、固定角色分配、审计</td>
+<td>建领域/目标、发布、维护指标和全部计划，含敏感计划；维护 SOP 库</td>
+</tr>
+<tr>
+<td><code>gm</code> 总经理</td>
+<td>可在管理范围内创建团队、选择启用责任人；不可进平台管理</td>
+<td>对可承接目标建计划，编辑本人或经营范围内计划；维护本人获准范围的 SOP 并绑定到计划；没有 Admin 豁免权</td>
+</tr>
+<tr>
+<td><code>manager</code> 总监</td>
+<td>范围内成员只读，不能建部门/改角色</td>
+<td>本人与下属组织数据可管理，上级计划只读；“可管理”仅允许既定动作如复盘，不赋予行动计划配置权；平级不可见</td>
+</tr>
+<tr>
+<td><code>lead</code> 组长</td>
+<td>本组织目录只读</td>
+<td>本组目标、成员与获准计划；可复盘，只有被指定为指标维护人才可填报共享指标，不能建战略结构</td>
+</tr>
+<tr>
+<td><code>member</code> 普通成员</td>
+<td>本人角色与主组织</td>
+<td>本人及所在团队目标只读；仅自己维护的指标可填报，不可复盘或配置</td>
+</tr>
+</tbody>
+</table></div>
+<p>本期建议：本人与所属组织/子树可见按 <code>owner_user_id</code>、有效 <code>org_membership</code> 判断；“上级计划”按策略树祖先关系和计划归属综合判定，<strong>仅显示获准上级摘要</strong>，不开放平级计划或其明细。在原型较宽的读规则与 PRD 有歧义处，服务端取较窄范围。规则如下：</p>
+<ol>
+<li><code>restricted=true</code> 的计划只有 Admin、该计划责任人、该<strong>确切组织</strong>的有效成员可见；只有角色本身具有 <code>tactic.write</code> 才能编辑。上级、下属或创建人身份本身不能绕过。标记父对象不向下继承。改团队/责任人/敏感值同时校验旧对象操作权和新归属可配置范围。</li>
+<li>总经理被排除在新敏感范围之外时，保存可成功但不得回显新对象。客户端重新查询；写端仅回确认 ID，见下文契约。子计划仍可见而父不可见时，返回脱敏的结构锚点，不暴露父标题与负责人。</li>
+<li>对齐只输出获准目标的 <code>id/name/orgName</code> 与两端都获准的边。普通成员不得借对齐扩大到本人/组织之外；管理层跨部门只看明示对齐的目标层。不得附带目标的行动计划列表、观测证据、执行回执或审批记录。目标明细接口独立授权。</li>
+<li>所有写命令在事务内重读成员状态、任职及资源版本。用户输入的 orgId、role、tenantId 只是待验证参数；不信任前端过滤。不可见 ID 与不存在统一 404；有读无操作权为 403。</li>
+</ol>
+<h2>4. 分角色业务流程</h2>
+<p>用户旅程不是菜单。下图以同一组“销售增长 → 提升重点客户续约率 → 重点客户续约推进”为样例，不把行业词写入通用字段。</p>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="策略管理员｜一期业务流程" viewBox="0 0 1000 200"><title>策略管理员｜一期业务流程</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">策略管理员｜一期业务流程</text><rect x="20" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="34" y="91" class="head" text-anchor="start">01   平台管理</text><text x="34" y="114" class="small" text-anchor="start">入口</text><line x1="245" y1="101" x2="263" y2="101" marker-end="url(#arrow)"/><rect x="265" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="279" y="91" class="head" text-anchor="start">02   新建领域，再建目标</text><text x="279" y="114" class="small" text-anchor="start">选择或创建</text><line x1="490" y1="101" x2="508" y2="101" marker-end="url(#arrow)"/><rect x="510" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="524" y="91" class="head" text-anchor="start">03   配置团队、责任人、敏感度</text><text x="524" y="114" class="small" text-anchor="start">提交前校验</text><line x1="735" y1="101" x2="753" y2="101" marker-end="url(#arrow)"/><rect x="755" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="769" y="91" class="head" text-anchor="start">04   保存；发布可回放版本</text><text x="769" y="114" class="small" text-anchor="start">查看结果</text><text x="22" y="173" class="small" text-anchor="start">条件分支：缺责任或指标引用失效 → 留在表单修正</text></svg></figure></p>
+<p>管理员先由引导流程取得公司根和有效任职；在「平台管理 → 战略模型」创建领域、目标，填写目标的主责、周期及指标。可先建部门，也可用管理团队创建首个计划。表单保存到原目标；全树审核通过后发布为可回放基线。SOP 库与战略模型并列在「计划与团队」，由管理员和总经理维护；一期 SOP 只描述步骤与验收条件，不启动审批或执行。</p>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="总经理｜一期业务流程" viewBox="0 0 1000 200"><title>总经理｜一期业务流程</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">总经理｜一期业务流程</text><rect x="20" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="34" y="91" class="head" text-anchor="start">01   团队</text><text x="34" y="114" class="small" text-anchor="start">入口</text><line x1="245" y1="101" x2="263" y2="101" marker-end="url(#arrow)"/><rect x="265" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="279" y="91" class="head" text-anchor="start">02   创建销售团队或复用</text><text x="279" y="114" class="small" text-anchor="start">选择或创建</text><line x1="490" y1="101" x2="508" y2="101" marker-end="url(#arrow)"/><rect x="510" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="524" y="91" class="head" text-anchor="start">03   在已有目标创建行动计划</text><text x="524" y="114" class="small" text-anchor="start">提交前校验</text><line x1="735" y1="101" x2="753" y2="101" marker-end="url(#arrow)"/><rect x="755" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="769" y="91" class="head" text-anchor="start">04   保存后按权限回到原目标</text><text x="769" y="114" class="small" text-anchor="start">查看结果</text><text x="22" y="173" class="small" text-anchor="start">条件分支：无可见目标 → 请管理员初始化；无权计划不返回</text></svg></figure></p>
+<p>总经理在「团队」确认销售团队是否存在，存在则复用，不存在则在获准上级下创建；转「计划与团队 → 战略模型」选择获准目标。团队没有成员时可在本人管理范围内选另一位启用成员承担责任；不自动移动其主组织，也不因创建赋予平台权限。没有可见目标时保持空状态，由 Admin 初始化或核对范围。SOP 库同样位于「计划与团队」，总经理可维护本人范围的 SOP，并在计划表单选择已发布版本；没有可用 SOP 时可留空，不阻塞计划保存。</p>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="总监｜一期业务流程" viewBox="0 0 1000 200"><title>总监｜一期业务流程</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">总监｜一期业务流程</text><rect x="20" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="34" y="91" class="head" text-anchor="start">01   计划与团队</text><text x="34" y="114" class="small" text-anchor="start">入口</text><line x1="245" y1="101" x2="263" y2="101" marker-end="url(#arrow)"/><rect x="265" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="279" y="91" class="head" text-anchor="start">02   查看本人及下属的目标</text><text x="279" y="114" class="small" text-anchor="start">选择或创建</text><line x1="490" y1="101" x2="508" y2="101" marker-end="url(#arrow)"/><rect x="510" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="524" y="91" class="head" text-anchor="start">03   在允许范围填报观测或复盘</text><text x="524" y="114" class="small" text-anchor="start">提交前校验</text><line x1="735" y1="101" x2="753" y2="101" marker-end="url(#arrow)"/><rect x="755" y="66" width="224" height="70" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="769" y="91" class="head" text-anchor="start">04   返回目标进展与最新快照</text><text x="769" y="114" class="small" text-anchor="start">查看结果</text><text x="22" y="173" class="small" text-anchor="start">条件分支：上级只读；平级隐藏；不可新建行动计划</text></svg></figure></p>
+<p>组长查看本组目标并按范围复盘；普通成员查看获准目标。两者均只在被指定为指标维护人时显示填报/更正入口，也可直接从指标目录录入未关联目标的指标。</p>
+<p>三者共用目标详情与指标卡，按服务端能力决定是否提供填报和复盘入口。本期没有执行队列；不能用“行动计划”替代审批、接单或验收。</p>
+<h2>5. 模块详细设计：页面、命令、异常与接口</h2>
+<p>下文 <code>T=/api/v1/tenants/{tenantId}</code>，简写的查询与写接口全部有对应的 <a href="openapi.json">机器契约</a>。创建成功返回 201，修改或读取返回 200，列表无数据返回空数组。</p>
+<h3>5.1 租户引导、会话与工作区</h3>
+<ul>
+<li><strong>开通</strong>：运维工具调用 <code>POST /api/v1/tenants</code>。部署凭据独立保管，不放 React；一事务建立 tenant、根组织、首位 human actor/user、有效组织关系/管理员任职、空战略根和审计。slug 冲突整体回滚。SQLite 初始化只装静态字典，不预置共享管理员口令。</li>
+<li><strong>登录</strong>：<code>POST /api/v1/sessions</code> 接受 tenantSlug/email/password；相同错误消息处理未知租户/用户/口令错误，按账号和来源限流。签发高熵随机令牌、存散列，Cookie <code>HttpOnly; Secure; SameSite=Lax; Path=/</code>。响应返回可用能力、CSRF token 和改密标记。<code>GET /sessions/current</code> 用于页面刷新；服务端可用会话派生或轮换 CSRF token 并同步散列，不能从散列“解密”。<code>DELETE /sessions/current</code> 撤销。默认绝对期限建议 8 小时，不跨租户复用。</li>
+<li><strong>成员首登</strong>：初始口令通过独立保密渠道交付，不在日志或成员详情返回。强制改密期间只允许会话读取、退出、修改本人密码；<code>PUT /sessions/current/password</code> 验证旧密码、强度、加盐重散列，递增 epoch，撤销全部旧会话并清 Cookie，要求重新登录。</li>
+<li><strong>平台管理 → 工作区/战略默认项</strong>：<code>GET/PUT T</code>；全量提交 name/timezone/fiscalStartMonth/updateCadence/reviewTemplate，带 If-Match。时区检查 IANA 名称，财年 1–12。只影响新建周期默认值，不改历史指标和已发布树。</li>
+</ul>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="系统流程｜登录、改岗与失效" viewBox="0 0 901 547"><title>系统流程｜登录、改岗与失效</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">系统流程｜登录、改岗与失效</text><rect x="19" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="33" y="80" class="head" text-anchor="start">浏览器</text><text x="33" y="103" class="small" text-anchor="start"></text><path d="M105 103V532" stroke-dasharray="5 5"/><rect x="249" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="263" y="80" class="head" text-anchor="start">会话模块</text><text x="263" y="103" class="small" text-anchor="start"></text><path d="M335 103V532" stroke-dasharray="5 5"/><rect x="479" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="493" y="80" class="head" text-anchor="start">IAM / 组织</text><text x="493" y="103" class="small" text-anchor="start"></text><path d="M565 103V532" stroke-dasharray="5 5"/><rect x="709" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="723" y="80" class="head" text-anchor="start">存储</text><text x="723" y="103" class="small" text-anchor="start"></text><path d="M795 103V532" stroke-dasharray="5 5"/><line x1="105" y1="132" x2="335" y2="132" marker-end="url(#arrow)"/><text x="220.0" y="126" class="small" text-anchor="middle">1. POST sessions</text><line x1="335" y1="177" x2="565" y2="177" marker-end="url(#arrow)"/><text x="450.0" y="171" class="small" text-anchor="middle">2. 按租户定位启用成员</text><line x1="565" y1="222" x2="795" y2="222" marker-end="url(#arrow)"/><text x="680.0" y="216" class="small" text-anchor="middle">3. 核对凭据与有效任职</text><line x1="335" y1="267" x2="795" y2="267" marker-end="url(#arrow)"/><text x="565.0" y="261" class="small" text-anchor="middle">4. 仅存令牌散列、epoch、期限</text><line x1="335" y1="312" x2="105" y2="312" marker-end="url(#arrow)"/><text x="220.0" y="306" class="small" text-anchor="middle">5. Set-Cookie + CSRF token</text><line x1="105" y1="357" x2="335" y2="357" marker-end="url(#arrow)"/><text x="220.0" y="351" class="small" text-anchor="middle">6. 带会话请求业务资源</text><line x1="335" y1="402" x2="565" y2="402" marker-end="url(#arrow)"/><text x="450.0" y="396" class="small" text-anchor="middle">7. 每请求检查 epoch 与当前范围</text><line x1="565" y1="447" x2="335" y2="447" marker-end="url(#arrow)"/><text x="450.0" y="441" class="small" text-anchor="middle">8. 停用或换岗后旧会话失效</text><line x1="335" y1="492" x2="105" y2="492" marker-end="url(#arrow)"/><text x="220.0" y="486" class="small" text-anchor="middle">9. 401 重新登录或返回授权结果</text></svg></figure></p>
+<h3>5.2 组织目录、成员与角色</h3>
+<ul>
+<li><strong>团队目录/组织结构</strong>：<code>GET T/orgUnits</code> 返回当前可见组织与过滤后的成员数；<code>POST T/orgUnits</code> 同时服务 Admin/GM，根由引导创建，业务接口必须带 parentId。<code>PUT T/orgUnits/{orgId}</code> 只给 Admin 修改名称/上级；根不可移到子树。同租户同级名规范化后唯一；移动前锁租户和相关组织，再做环检测。</li>
+<li><strong>成员页</strong>：<code>GET/POST T/users</code>、<code>GET/PUT T/users/{userId}</code>。新增包含身份、邮箱、主组织、固定角色和初始口令；换角色/组织在单事务关旧开新并递增 auth_epoch。停用/降级最后一名启用 Admin 时拒绝；两位管理员同时降级也只能一个成功。停用已承担计划的用户阻止新写入；不删除历史责任人，计划显示“待接替”并由获准角色改派。</li>
+<li><strong>角色矩阵</strong>：<code>GET T/roles</code> 返回能力集合。前端展示五列；不提供创建角色、任意授权、直接改权限表接口。本人角色取 session，无须开放矩阵给全部成员。</li>
+<li><strong>负责人选择器</strong>：<code>GET T/users?purpose=ownerPicker&amp;orgId=…</code> 与 directory 共用集合，响应投影不同。前者限定 Admin/GM 的候选范围、仅返回启用账号的 ID/显示名/组织与推荐标记；组织内管理成员优先、同组其次、其他获准成员随后。后者限 <code>member.read</code>，总监只能读本人组织子树。返回计划表单时再次验证 status 及范围。</li>
+</ul>
+<h3>5.3 公司战略树、行动计划与发布</h3>
+<ul>
+<li><strong>树读模型</strong>：<code>GET T/strategyMaps</code> 定位唯一根，<code>GET T/strategyMaps/{mapId}</code> 一次按租户加载有效节点、当期版本、授权归属；先做对象过滤再组装父子和空态，控制 N+1。界面根固定，领域/目标是编辑单位；无领域提示 Admin 先创建，无权限不提示隐藏名称。</li>
+<li><strong>管理员配置</strong>：<code>POST …/strategyMaps/{mapId}/areas</code>、<code>POST …/areas/{areaId}/goals</code>、<code>PUT …/areas/{areaId}</code> 和 <code>PUT …/goals/{goalId}</code>。具体字段在 OpenAPI。领域名必填；目标周期起止合法、主责人启用、责任角色合法，指标版本属于本租户。无指标可先保存草稿；发布策略要求参与衡量的目标至少一个必达指标。每次内容修改追加版本并切 current 指针；同级重名拒绝。</li>
+<li><strong>行动计划</strong>：<code>POST T/goals/{goalId}/tacticalPlans</code>、<code>GET/PUT T/tacticalPlans/{planId}</code>。必填 name、orgId、ownerUserId、restricted；可选 <code>sopVersionId</code>。前端预选管理团队和推荐成员，允许在获准范围更换；SOP 选择器只列 <code>status=active</code> 的当前版本，允许为空。全量 PUT，revision CAS；重复点击由幂等键处理。父目标不可见则不可创建。策略修改立即应用于所有列表、历史及证据。责任人与权限变更是两个操作；更换 SOP 版本是计划内容变更，不改变可见范围。<code>sopVersionId</code> 必须是同租户已发布版本，服务端不接受客户端传来的步骤正文。</li>
+<li><strong>发布</strong>：<code>POST T/strategyMaps/{mapId}/versions</code> 以地图 revision 作为 If-Match，提交 changeSummary。事务中检查发布者权限和全部引用、组织有效性、责任岗位与指标口径。节点、绑定和结构与引用版本同时冻结；追加地图版本、移动当前发布指针、记审计；任一步失败不产生半版。当前编辑版本可领先已发布版本，界面应标“存在未发布变更”。</li>
+<li><strong>读历史</strong>：<code>GET …/versions</code> 和 <code>GET …/versions/{versionId}</code>。先做当前对象权限，再按冻结结构及原版本读取，绝不展示隐藏节点数量/原始完整树。快照 checksum 为服务器内部完整性凭据；对非全量读者返回授权投影摘要或不暴露原库摘要，以免据此推断隐藏改动。</li>
+<li><strong>对齐</strong>：<code>GET/POST …/alignments</code>，<code>DELETE T/alignments/{linkId}</code>。新增边时验证同地图、同租户、目标类型和有向无环；两端均可见才返回边。创建/取消边同时递增 map.revision；目标战略归属和指标汇总不是同一种关系。</li>
+</ul>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="系统流程｜发布与历史回放" viewBox="0 0 901 592"><title>系统流程｜发布与历史回放</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">系统流程｜发布与历史回放</text><rect x="19" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="33" y="80" class="head" text-anchor="start">React</text><text x="33" y="103" class="small" text-anchor="start"></text><path d="M105 103V577" stroke-dasharray="5 5"/><rect x="249" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="263" y="80" class="head" text-anchor="start">规划 API</text><text x="263" y="103" class="small" text-anchor="start"></text><path d="M335 103V577" stroke-dasharray="5 5"/><rect x="479" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="493" y="80" class="head" text-anchor="start">范围策略</text><text x="493" y="103" class="small" text-anchor="start"></text><path d="M565 103V577" stroke-dasharray="5 5"/><rect x="709" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="723" y="80" class="head" text-anchor="start">仓储 / SQLite</text><text x="723" y="103" class="small" text-anchor="start"></text><path d="M795 103V577" stroke-dasharray="5 5"/><line x1="105" y1="132" x2="335" y2="132" marker-end="url(#arrow)"/><text x="220.0" y="126" class="small" text-anchor="middle">1. POST versions + If-Match</text><line x1="335" y1="177" x2="565" y2="177" marker-end="url(#arrow)"/><text x="450.0" y="171" class="small" text-anchor="middle">2. 验证租户与发布能力</text><line x1="565" y1="222" x2="335" y2="222" marker-end="url(#arrow)"/><text x="450.0" y="216" class="small" text-anchor="middle">3. 有效任职或拒绝</text><line x1="335" y1="267" x2="795" y2="267" marker-end="url(#arrow)"/><text x="565.0" y="261" class="small" text-anchor="middle">4. 加写锁；校验地图修订</text><line x1="335" y1="312" x2="795" y2="312" marker-end="url(#arrow)"/><text x="565.0" y="306" class="small" text-anchor="middle">5. 校验引用并冻结整树、记审计</text><line x1="795" y1="357" x2="335" y2="357" marker-end="url(#arrow)"/><text x="565.0" y="351" class="small" text-anchor="middle">6. 提交版本及当前指针</text><line x1="335" y1="402" x2="105" y2="402" marker-end="url(#arrow)"/><text x="220.0" y="396" class="small" text-anchor="middle">7. 201 版本号 / checksum</text><line x1="105" y1="447" x2="335" y2="447" marker-end="url(#arrow)"/><text x="220.0" y="441" class="small" text-anchor="middle">8. GET 指定历史版本</text><line x1="335" y1="492" x2="565" y2="492" marker-end="url(#arrow)"/><text x="450.0" y="486" class="small" text-anchor="middle">9. 按当前权限裁剪</text><line x1="335" y1="537" x2="105" y2="537" marker-end="url(#arrow)"/><text x="220.0" y="531" class="small" text-anchor="middle">10. 返回获准历史投影</text></svg></figure></p>
+<h3>5.4 SOP 方法库与计划钉版</h3>
+<ul>
+<li><strong>列表与详情</strong>：SOP 库是「计划与团队 → SOP 库」二级页签，不新增一级导航；计划表单内提供只读选择器。<code>GET T/sops</code> 返回 <code>SopSummary</code>，含当前版本号、步骤数与状态；<code>GET T/sops/{sopId}</code> 返回当前版本完整步骤与验收条件；<code>GET T/sops/{sopId}/versions</code>、<code>GET T/sops/{sopId}/versions/{versionId}</code> 读取历史。列表只返回有 <code>plan.read</code> 且同租户的数据，不因计划敏感而隐藏 SOP 方法本身；计划详情中的 SOP 摘要仍受计划可见性约束。</li>
+<li><strong>创建</strong>：<code>POST T/sops</code> 一次提交身份字段与首版内容（<code>CreateSopInput.version</code>），事务内写 <code>sop_definition</code>、<code>sop_version</code>、<code>sop_step</code>、<code>sop_acceptance_criterion</code>，校验 code 租户内唯一、至少一个步骤、步骤序号连续、验收条件可为空、审批模式与默认审批角色匹配。成功后 <code>sop_definition.current_version_id</code> 指向首版并返回完整 <code>Sop</code>。</li>
+<li><strong>发布新版本</strong>：<code>POST T/sops/{sopId}/versions</code> 只追加版本，不修改旧行。版本号由服务端在租户事务内递增；步骤、验收条件和执行设置随版本冻结。归档 SOP 不允许再发布；已绑定旧版本的计划不受影响。步骤的 <code>approval_gate</code> 与 <code>approval_mode</code> 一期只作为方法说明，不触发审批流。</li>
+<li><strong>更新与归档</strong>：<code>PUT T/sops/{sopId}</code> 只改 name/category/description/ownerUserId，带 <code>If-Match</code>；<code>POST T/sops/{sopId}/archive</code> 只把 status 改为 archived，保留所有版本与计划钉版。归档不删除历史，也不清除计划上的 <code>sopVersionId</code>。</li>
+<li><strong>计划钉版</strong>：行动计划创建/更新时可传 <code>sopVersionId</code>，服务端校验同租户、SOP 未归档、版本存在且属于该 SOP。计划版本行保存该版本 ID；发布 <code>tree_json</code> 时冻结计划版本 ID，因此后续 SOP 升级不会改变已发布计划。计划列表仅返回 <code>sopVersionId、sopName、sopVersionNo</code> 摘要，不内联步骤。</li>
+<li><strong>权限与边界</strong>：<code>sop.write</code> 仅授予策略管理员和总经理；其他角色只读。SOP 引用不改变计划的组织范围、责任人或 <code>restricted</code> 标记；一期不提供 SOP 运行实例、接单、回执或验收记录。</li>
+</ul>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="系统流程｜SOP 发布与行动计划钉版" viewBox="0 0 901 682"><title>系统流程｜SOP 发布与行动计划钉版</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">系统流程｜SOP 发布与行动计划钉版</text><rect x="19" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="33" y="80" class="head" text-anchor="start">React</text><text x="33" y="103" class="small" text-anchor="start"></text><path d="M105 103V667" stroke-dasharray="5 5"/><rect x="249" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="263" y="80" class="head" text-anchor="start">SOP 用例</text><text x="263" y="103" class="small" text-anchor="start"></text><path d="M335 103V667" stroke-dasharray="5 5"/><rect x="479" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="493" y="80" class="head" text-anchor="start">规划用例</text><text x="493" y="103" class="small" text-anchor="start"></text><path d="M565 103V667" stroke-dasharray="5 5"/><rect x="709" y="55" width="172" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="723" y="80" class="head" text-anchor="start">仓储 / SQLite</text><text x="723" y="103" class="small" text-anchor="start"></text><path d="M795 103V667" stroke-dasharray="5 5"/><line x1="105" y1="132" x2="335" y2="132" marker-end="url(#arrow)"/><text x="220.0" y="126" class="small" text-anchor="middle">1. POST sops 或 sops/{id}/versions</text><line x1="335" y1="177" x2="565" y2="177" marker-end="url(#arrow)"/><text x="450.0" y="171" class="small" text-anchor="middle">2. 校验 sop.write 与维护范围</text><line x1="335" y1="222" x2="795" y2="222" marker-end="url(#arrow)"/><text x="565.0" y="216" class="small" text-anchor="middle">3. 追加不可变版本、步骤、验收条件</text><line x1="335" y1="267" x2="105" y2="267" marker-end="url(#arrow)"/><text x="220.0" y="261" class="small" text-anchor="middle">4. 201 Sop / SopVersion</text><line x1="105" y1="312" x2="335" y2="312" marker-end="url(#arrow)"/><text x="220.0" y="306" class="small" text-anchor="middle">5. GET sops?status=active</text><line x1="335" y1="357" x2="105" y2="357" marker-end="url(#arrow)"/><text x="220.0" y="351" class="small" text-anchor="middle">6. 返回当前版本摘要，供计划表单选择</text><line x1="105" y1="402" x2="565" y2="402" marker-end="url(#arrow)"/><text x="335.0" y="396" class="small" text-anchor="middle">7. PUT tacticalPlans/{id} + sopVersionId</text><line x1="565" y1="447" x2="795" y2="447" marker-end="url(#arrow)"/><text x="680.0" y="441" class="small" text-anchor="middle">8. 校验同租户版本与 tactic 节点</text><line x1="565" y1="492" x2="795" y2="492" marker-end="url(#arrow)"/><text x="680.0" y="486" class="small" text-anchor="middle">9. 追加计划版本、切 current、记审计</text><line x1="565" y1="537" x2="105" y2="537" marker-end="url(#arrow)"/><text x="335.0" y="531" class="small" text-anchor="middle">10. 200 Tactic（含 sopVersionNo 摘要）</text><line x1="105" y1="582" x2="565" y2="582" marker-end="url(#arrow)"/><text x="335.0" y="576" class="small" text-anchor="middle">11. POST strategyMaps/{mapId}/versions</text><line x1="565" y1="627" x2="795" y2="627" marker-end="url(#arrow)"/><text x="680.0" y="621" class="small" text-anchor="middle">12. tree_json 冻结计划版本及其 SOP 钉版</text></svg></figure></p>
+<h3>5.5 指标、目标进展和复盘</h3>
+<p>当前数据序列设计、决策表、实体关系图与升级验收详见<a href="%E6%8C%87%E6%A0%87%E6%A8%A1%E5%9D%97%E8%AE%BE%E8%AE%A1.md">指标模块专有设计</a>。</p>
+<ul>
+<li><strong>独立指标与授权</strong>：<code>GET/POST T/metrics</code>、<code>GET/PUT T/metrics/{metricId}</code>。稳定指标保存维护人；管理员或该维护人可填报、更正。读权限为管理员、维护人或任一可见目标引用该指标；关联衡量项只返回可见目标。指标未关联目标仍可取数。目标操作权限不授予指标写权限。共享证据与共享数值具有相同读范围，需要隔离的业务范围建独立指标。</li>
+<li><strong>字段与版本</strong>：类型和来源支持 manual/calculated，维护人 <code>ownerUserId</code>、<code>cadence</code> 日/月/季/年、<code>aggregation</code> latest/sum/avg。计算指标采用 latest 投影，规则固定手动来源版本；类型、来源、周期和规则随口径版本冻结，维护人属于稳定身份。更新口径增加版本，已有目标仍引用旧版；兼容手动版本共用原始观测，新序列独立取数。暂不支持计算指标嵌套、关系树或连接器。</li>
+<li><strong>衡量项</strong>：<code>metric_measure(tenant_id,id,goal_id,metric_id)</code> 具有稳定 ID，同一目标不能重复绑定同一指标（即使版本不同）。目标版本的 <code>target_refs_json</code> 存 <code>measureId,metricVersionId,baseline,target/lower/upper,mandatory</code>。改变阈值、切换口径保留衡量项 ID；取消引用不删除指标数据。历史发布 JSON 和旧目标版本不原地重写。</li>
+<li><strong>手工填报/更正</strong>：<code>POST T/observations</code> 接受 <code>metricVersionId,period,value,observedAt,evidenceRef</code>，不接受 <code>goalId</code>；可补录过去时间，不接受未来时间。period 必须等于工作区时区内 observedAt 对应的指标周期（日 YYYY-MM-DD／月 YYYY-MM／季 YYYY-Qn／年 YYYY）。<code>supersedesId</code> 两端同一序列、周期；部分唯一索引和事务禁止重复更正。幂等重试再次校验当前指标维护权限。<code>GET T/metrics/{metricId}/observations?versionId=</code> 提供独立历史；旧的 <code>GET T/goals/{goalId}/observations</code> 变为该目标当前绑定手动版本对应序列的共享观测投影。</li>
+<li><strong>周期值</strong>：只取截至 asOf 已观测且已接收、未被更正替代的记录。latest 按 observed_at、received_at、id 倒序取一条；sum 求和，avg 等权平均，Decimal 最多六位小数。里程碑只允许 latest。sum/avg 的时效按参与记录中最早观测时间判定，避免新增样本掩盖过期样本；证据保留全部参与项。avg 不是加权率，百分比总体值应外部重算后以 latest 录入。无数据或待确认冲突返回 null，不补零、不跨期借值。</li>
+<li><strong>窗口序列</strong>：指标详情默认返回当前及前三周期，可用 <code>window=periods|halfYear|year</code>、<code>periodCount=1..1200</code> 读取完整窗口，可切换口径版本。<code>seriesWindow</code> 返回 window、实际 periodCount、startPeriod、endPeriod、asOf、timezone；每点含 period、value、freshness、observationIds、pendingConfirmation，以及可选的观测时间和证据。窗口包含当前周期，按工作区时区计算；半年/一年对应月度 6/12、季度 2/4、年度一年 1 期，年度半年返回 422。日度向前推 6/12 个日历月并钳制月末，取下界日之后至当前日。非法窗口或期数返回 400。关联衡量项、来源、类型、汇总方式一并返回。</li>
+<li><strong>计算指标（v1.4）</strong>：<code>metric_calculation</code> 为不可变口径版本的子类型，保存函数、固定来源版本、窗口、期数。为兼容既有约束及外键，不重建 metric_version；API 按子类型行投影 type/sourceType=calculated。<code>measurement.ts</code> 对手动来源窗口中的缺失补 0，支持 sum/avg/min/max/ratio，平均分母为完整期数，占比为同单位同周期来源窗口合计之比。零分母及待确认冲突返回 missing；真实取数错误不补 0。当前周期锚定当地今日，历史周期锚定期末；结果保留四位小数。时效按每个来源最新有效观测与计算指标 freshnessHours 判断，历史输入不因窗口较长而自动过期，全部缺失按有效 0。来源填报/更正同事务重算依赖目标；006 升级后新计算快照使用 calculated-series.v2，旧快照保持不变。</li>
+<li><strong>筛选、绑定及迁移</strong>：目标表单支持类型筛选和名称搜索，候选包含服务端计算版本；绑定仍走原 metricVersionId/MetricMeasure 路径，计算指标 canWrite=false，拒绝直接填报。只共享派生结果，不自动授予来源原始值的可见范围。<code>web/persist-calculation.ts</code> 在管理员加载工作区时迁移旧 localStorage 配置，确定性编码防止重试重复；成功后移出旧列表并保留 <code>:backup</code>，失败原样保留并提示。旧 ratio 无窗口字段仍为当前 1 期。创建/编辑预览读取固定来源版本，正式数值和目标状态由服务端计算。</li>
+<li><strong>目标计算</strong>：新规则为 <code>data-series.v3</code>。开始日前不取值，结束后取结束日所属周期，否则取 asOf 所属周期；多个目标在相同版本和周期复用同一周期值。上升 <code>(v−b)/(t−b)</code>、下降 <code>(b−v)/(b−t)</code>，要求分母非零；区间、里程碑二值判达。每个目标单独应用阈值；必达项均新鲜且达成才 met，确定未达为 unmet，其余缺失/过期为 unknown。多指标不取平均。</li>
+<li><strong>浏览器即时完成率</strong>：<code>measureCompletion(metric,target,observation)</code> 为纯函数，以 Decimal 计算上升/下降 <code>(v−b)/(t−b)×100</code>，参照 CASCaDE Reach Target；区间含上下界为 100 否则 0，里程碑 1/0 对应 100/0，沿用本系统规则。输出 percent（两位小数字符串或 null）、width（截断到 0–100）、met（未按时效判断的布尔值或 null）、label（一位小数去尾零及状态提示）。当前页面不消费服务端 progress；实际值与目标绑定按 metricVersionId 配对。原始值不截断，空值、missing、无效数值/方向、零分母、反向阈值和倒置区间不生成百分比。stale 可显示上次完成率但标注过期，目标状态仍用服务端快照，不把前端 met 作为目标状态。</li>
+<li><strong>预览与刷新边界</strong>：TargetEditor 使用该目标已加载的周期观测，修改基准/阈值同步重新渲染，无计算请求；新增或切换到无已加载观测的版本显示暂无有效观测，不能借其他目标或其他版本的值。预览明确标注使用已加载周期，不对未保存的日期修改重新选择周期。保存/填报成功沿用 load 刷新正式数据；取消不写入。无跨用户实时推送或后台轮询。保留服务端校验、聚合、状态计算与审计快照。</li>
+<li><strong>重算与历史</strong>：指标写入后同事务重算所有直接或通过计算来源引用同一序列的当前目标；每分钟补算时效和周期变化。当前 <code>GET …/goalProgress</code> 同步补算并仅在结果校验和变化时追加快照；带 asOf 查询与 <code>GET …/snapshots</code> 读取历史已固化结果，不套用新规则。指标详情聚合只读。原 <code>progress.v1</code> 快照及引用输入仍保留，原输入可在旧观测归档中追溯。</li>
+<li><strong>迁移 003</strong>：事务内增加字段、建立 metric_measure、把旧观测整体保留为 <code>legacy_metric_observation</code>，新表无 goal_id。按事件时间重建规范周期（旧未知 cadence 按月兼容），各目标每周期取最新有效值；同值去重，不同值写 <code>metric_migration_conflict</code>，不会任意覆盖或相加。首次统一填报记录 <code>resolved_observation_id</code> 后解除对应冲突并重算。迁移版本记录保证仅执行一次。部署前执行 SQLite 在线备份。</li>
+<li><strong>复盘</strong>：<code>GET/POST T/goals/{goalId}/reviews</code> 追加结论和下一步，可钉同目标版本快照；不修改观测、不创建任务。观测、快照与复盘均只能追加。</li>
+</ul>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="独立指标写入及全部引用目标重算" viewBox="0 0 1080 470">
+<title>一次指标写入 → 多目标重算</title>
+<style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849;font-size:14px}.title{font-size:24px;font-weight:650}.head{font-size:17px;font-weight:650}.line{stroke:#719298;stroke-width:1.5;fill:none}.life{stroke:#b7cfcb;stroke-dasharray:5 5}</style>
+<defs><marker id="series-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" fill="none" stroke="#719298"/></marker></defs>
+<rect width="1080" height="470" fill="#f8faf8"/><text class="title" x="28" y="40">一次指标写入 → 多目标重算</text>
+<g fill="white" stroke="#b7cfcb"><rect x="30" y="68" width="180" height="48" rx="8"/><rect x="295" y="68" width="180" height="48" rx="8"/><rect x="560" y="68" width="180" height="48" rx="8"/><rect x="825" y="68" width="220" height="48" rx="8"/></g>
+<text class="head" x="65" y="99">指标填报界面</text><text class="head" x="339" y="99">指标用例</text><text class="head" x="604" y="99">周期计算</text><text class="head" x="873" y="99">SQLite 事务</text>
+<path class="life" d="M120 116V430M385 116V430M650 116V430M935 116V430"/>
+<path class="line" d="M120 160H385" marker-end="url(#series-arrow)"/><text x="134" y="150">1. 版本、时间、值、证据、幂等键</text>
+<path class="line" d="M385 210H935" marker-end="url(#series-arrow)"/><text x="414" y="200">2. 校验维护权限、周期、更正链；追加独立观测</text>
+<path class="line" d="M385 260H650" marker-end="url(#series-arrow)"/><text x="400" y="250">3. 求周期值并找到全部引用目标</text>
+<path class="line" d="M650 310H935" marker-end="url(#series-arrow)"/><text x="666" y="300">4. 应用各目标阈值，追加结果快照</text>
+<path class="line" d="M935 360H385" marker-end="url(#series-arrow)"/><text x="545" y="350">5. 审计与幂等记录同事务提交</text>
+<path class="line" d="M385 410H120" marker-end="url(#series-arrow)"/><text x="145" y="400">6. 返回观测；刷新近期值和目标进展</text>
+</svg>
+</figure></p>
+<h3>5.6 审计与一次写事务</h3>
+<p><code>GET T/auditEvents</code> 为配置记录，Admin 可按分页复查。关键事件至少包含 tenantId、actorId、appointmentId、requestId、操作、对象和时间；配置 diff 采用允许字段列表，敏感值不入日志。业务审计事务失败则业务写也回滚；运行日志非阻塞、禁止重复打印异常。重试策略：锁竞争限次退避、幂等键重试同请求；不对权限/字段错误重试。定时作业用明确 system 操作来源，不能冒充业务成员。</p>
+<h2>6. API 协议与错误编码</h2>
+<p>统一 UTF-8 JSON，<code>/api/v1</code>，资源用复数小驼峰，<code>current</code> 为当前会话单例。GET 无副作用；POST 创建实体/发布版本；PUT 完整替换该界面可写字段；DELETE 移除对齐或撤销会话，响应仍有 Result，不使用 204。禁止把业务失败全部转成 HTTP 200。<code>X-Request-Id</code> 在全部响应返回；请求 ID 不充当幂等键。日期 <code>YYYY-MM-DD</code>，时点 RFC3339 UTC，存储规范化 UTC 毫秒；ID 为不透明字符串，时区只用于界面与业务周期。</p>
+<pre><code class="language-ts">type Result&lt;T&gt; = { code: string; msg: string; data: T };
+type Page&lt;T&gt; = { pageNum: number; pageSize: number; total: number; items: T[] };
+type ErrorData = { fields?: { field: string; reason: string }[]; currentRevision?: number };
+</code></pre>
+<p><code>GET</code> 分页从 1 开始，默认 20、上限 100，total 与 items 使用同一授权谓词；稳定排序必须带 ID 做最终排序键。unknown body 字段拒绝；schema 检查类型、枚举、长度与空值，领域层检查引用、时间区间与权限。项目统一规范：名称 trim 后 1–80 字，说明/复盘最多 4000 字，email 最多 254 字，密码建议 12–128 字。DTO 不直接序列化数据库对象。</p>
+<p><strong>示例：总经理在某目标下创建敏感行动计划</strong></p>
+<pre><code class="language-http">POST /api/v1/tenants/t1/goals/g7/tacticalPlans
+Content-Type: application/json
+Cookie: hcSession=&lt;opaque&gt;
+X-CSRF-Token: &lt;session-token&gt;
+Idempotency-Key: &lt;uuid&gt;
+
+{&quot;name&quot;:&quot;重点客户续约推进&quot;,&quot;orgId&quot;:&quot;sales&quot;,&quot;ownerUserId&quot;:&quot;gm1&quot;,&quot;restricted&quot;:true,&quot;sopVersionId&quot;:&quot;sv2&quot;}
+</code></pre>
+<pre><code class="language-json">{&quot;code&quot;:&quot;0&quot;,&quot;msg&quot;:&quot;OK&quot;,&quot;data&quot;:{&quot;id&quot;:&quot;p9&quot;,&quot;goalId&quot;:&quot;g7&quot;,&quot;versionId&quot;:&quot;pv1&quot;,&quot;revision&quot;:1,&quot;name&quot;:&quot;重点客户续约推进&quot;,&quot;orgId&quot;:&quot;sales&quot;,&quot;ownerUserId&quot;:&quot;gm1&quot;,&quot;restricted&quot;:true,&quot;sopVersionId&quot;:&quot;sv2&quot;,&quot;sopName&quot;:&quot;重点客户续约 SOP&quot;,&quot;sopVersionNo&quot;:2,&quot;access&quot;:&quot;manage&quot;}}
+</code></pre>
+<p>更新示例：<code>PUT T/tacticalPlans/p9</code>，<code>If-Match: &quot;1&quot;</code>，提交相同五字段；传 <code>sopVersionId:null</code> 可解除绑定。常规成功把 revision 加一；若保存使本人失去读取权，返回 <code>{&quot;code&quot;:&quot;0&quot;,&quot;msg&quot;:&quot;OK&quot;,&quot;data&quot;:{&quot;id&quot;:&quot;p9&quot;}}</code>，客户端关闭抽屉并重取列表。创建亦适用。其他界面请按接口索引及 DTO 逐字段对接。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>HTTP / code</th>
+<th>触发条件</th>
+<th>客户端处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200/201 <code>0</code></td>
+<td>成功</td>
+<td>解包 data；创建后按权限刷新</td>
+</tr>
+<tr>
+<td>400 <code>10000001</code></td>
+<td>JSON、分页或参数格式错误</td>
+<td>显示字段错误，拒绝重试</td>
+</tr>
+<tr>
+<td>401 <code>10000002</code></td>
+<td>凭据错误、会话过期/撤销、epoch 失效</td>
+<td>清缓存回登录；不区分账号是否存在</td>
+</tr>
+<tr>
+<td>403 <code>10000003</code></td>
+<td>已知操作无权或 CSRF 无效</td>
+<td>禁止操作，必要时刷新会话</td>
+</tr>
+<tr>
+<td>404 <code>10000004</code></td>
+<td>资源不存在或不可见，包括租户不匹配</td>
+<td>相同消息，不泄露对象存在性</td>
+</tr>
+<tr>
+<td>412 <code>10000005</code> / 428 <code>10000006</code></td>
+<td>If-Match 过期 / 缺失</td>
+<td>重新读取，人工合并后提交；能读时才返回 currentRevision</td>
+</tr>
+<tr>
+<td>503 <code>10000007</code> / 429 <code>10000008</code></td>
+<td>存储暂忙 / 频率受限</td>
+<td>使用 Retry-After；写入重用原幂等键</td>
+</tr>
+<tr>
+<td>409 <code>51000001</code> / <code>51000002</code> / <code>51000003</code></td>
+<td>重名 / 最后管理员 / 不同载荷复用幂等键</td>
+<td>修正名称、保留管理员或建立新请求</td>
+</tr>
+<tr>
+<td>422 <code>51000004</code> / <code>51000005</code></td>
+<td>非法父节点或包含环 / 团队、责任人或角色不有效</td>
+<td>保留表单，重新选择</td>
+</tr>
+<tr>
+<td>422 <code>51000006</code></td>
+<td>SOP 版本不存在、已归档、跨租户或不属于当前 SOP</td>
+<td>刷新 SOP 选择器，重新选择或清空绑定</td>
+</tr>
+<tr>
+<td>422 <code>52000001</code> / <code>52000002</code></td>
+<td>不满足发布条件 / 口径、阈值、周期或更正关系无效</td>
+<td>定位目标或输入字段</td>
+</tr>
+<tr>
+<td>400 <code>10000009</code></td>
+<td>应提供的 Idempotency-Key 缺失或非法</td>
+<td>生成并保留同一请求键</td>
+</tr>
+<tr>
+<td>502 <code>40000000</code> / 500 <code>50000000</code></td>
+<td>后续下游异常 / 未知系统异常</td>
+<td>展示 requestId；日志由边界层记录一次</td>
+</tr>
+</tbody>
+</table></div>
+<p>例如 <code>HTTP 412</code>：<code>{&quot;code&quot;:&quot;10000005&quot;,&quot;msg&quot;:&quot;计划已被修改，请刷新后重试&quot;,&quot;data&quot;:{&quot;currentRevision&quot;:2}}</code>。客户端按 code 而非 msg 分支；预期业务错误计数聚合，高频告警；未知错误记录堆栈但不向用户返回。</p>
+<p><strong>并发语义：</strong> GET 单资源输出 revision（等价 ETag <code>&quot;n&quot;</code>）；更新时 <code>WHERE tenant_id=? AND id=? AND revision=?</code> 必须恰改一行，否则 412。所有节点/对齐变更同时递增地图 revision，发布用同一写事务。幂等摘要包含租户、主体、规范化方法/路径和请求体；相同键不同摘要报 409。相同摘要不再次追加版本或审计，按当前授权返回原结果 ID 对应的表示。幂等表只存 ID，不承诺逐字节重放旧 DTO。</p>
+<h2>7. 全栈工程与部署</h2>
+<p><strong>初始化数据库。</strong> 在本交付目录下，对一个新文件执行以下命令。初始迁移不重复运行；部署器以 <code>schema_migration</code> 为依据。建库后只有字典数据，第一家企业走受保护的 <code>POST /api/v1/tenants</code> 引导。以下命令只初始化数据库，本交付不包含可启动的业务服务。</p>
+<pre><code class="language-sh">sqlite3 -bail hengce.sqlite &lt; 001_initial.sqlite.sql
+sqlite3 hengce.sqlite 'PRAGMA integrity_check; PRAGMA foreign_key_check; SELECT code,label FROM role;'
+</code></pre>
+<p><strong>发布与观测的时间语义。</strong> “当前树”读当前结构及节点当前版本，“已发布树”读指定发布版本。目标历史进展只返回当时固化的快照：查询调阅当日所知的结果时同时限制 <code>as_of &lt;= cutoff AND computed_at &lt;= cutoff</code>，按 <code>as_of DESC, computed_at DESC, id DESC</code> 取首条；迟到更正生成新的计算时间，不冒充过去已经知道的值。若选择一条已固化快照或复盘，以其 ID 精确回读。日期范围为空时返回空态，不回退到最新观测。</p>
+<p><strong>技术组合（建议基线）</strong>：受支持的 Node.js LTS（建议 Node 24，实施时锁补丁版本）、TypeScript strict、React + Vite、React Router、TanStack Query、React Hook Form；Fastify + JSON Schema/Ajv，OpenAPI 生成客户端类型；SQLite 使用 <code>better-sqlite3</code>，迁移/仓储显式 SQL；生产 MySQL 另实现 <code>mysql2</code> 仓储。pnpm workspace 和 lockfile 统一依赖。禁止使用未固定的快照依赖，Node 原生扩展固定 ABI/镜像并在 CI 构建。</p>
+<pre><code class="language-text">hengce/
+  apps/web/src/
+    app/                  # router、登录/失效处理、QueryClient、租户上下文
+    features/
+      workspace/ directory/ strategy/ sops/ alignment/ metrics/ progress/ audit/
+    shared/ui/            # 统一表单、角色门禁提示、空态、版本冲突提示
+  apps/api/src/
+    bootstrap/            # 配置、依赖注入、HTTP 与单实例作业启动
+    modules/
+      identity/ organization/ planning/ sop/ measurement/ governance/
+        interface/http/   # 路由、JSON 校验、DTO 与 Result 序列化
+        application/      # createTacticalPlan、publishMap 等用例、事务边界
+        domain/           # 聚合、策略、值对象、领域错误、仓储端口
+        infrastructure/   # 该域 SQLite/MySQL 仓储、映射、适配器
+    shared/               # ActorContext、Clock、IdGenerator、UnitOfWork、ErrorMapper
+    jobs/                 # 快照补算、过期会话与幂等记录清理
+  packages/contracts/     # OpenAPI、生成 TS 类型、错误码常量
+  packages/api-client/    # 带请求 ID、CSRF 和 If-Match 的 typed fetch
+  database/migrations/{sqlite,mysql}/
+  tests/{domain,repository-contract,api-contract,e2e}/
+  ops/                    # 部署、备份恢复、迁移运行手册
+</code></pre>
+<p>路由例：<code>/login</code>、<code>/workspace/settings</code>、<code>/admin/members</code>、<code>/admin/strategy</code>、<code>/teams</code>、<code>/plans/strategy</code>、<code>/plans/sops</code>、<code>/alignment</code>、<code>/metrics</code>、<code>/progress</code>、<code>/admin/audit</code>。前端 <code>StrategicTree</code>、<code>TacticalPlanForm</code>、<code>SopPicker</code>、<code>OrgPicker</code> 在平台管理与计划两个入口共享；不建旅程页面。列表 query key 至少带 tenantId、userId、当前授权代次、过滤条件；登出、换租户、权限失败时清缓存。每次保存成功用 mutation invalidation 刷新相关树/列表/详情；412 保留未提交草稿；不乐观展示敏感配置。</p>
+<p>后端调用链：<code>createTacticalPlanHandler → CreateTacticalPlanUseCase → PlanScopePolicy + OrgDirectoryPort → PlanRepository + AuditPort</code>。事务由 application 层开启，repo 不自行 commit；数据层可复用 update helper，但 REST 无通用万能更新接口。函数名用 <code>getUser/listUsers/createUser/updateUser</code>，DTO 用 <code>CreateUserRequest/UserResponse</code>，领域错误到 HTTP 只映射一次。生产前编号迁移、备份、演练恢复，然后启动 API；失败不接流量。观测/发布不在 Node 事件循环做大树长时间 CPU 运算，超过预算使用分页拉取或作业，不持写锁等待网络。</p>
+<p><strong>当前 UI 样式基线：紧凑 Shadcn。</strong> 六个菜单入口共同使用 <code>web/theme/index.css</code>；旧 <code>style.css/decision.css/folio.css</code> 不进入构建。<code>tokens.css</code> 统一控件 32px、行内动作 28px、目录最小行高 56px、目录纵向 padding 8px；数据表单元格纵向 padding 7px。多行内容可自然增长，正文 13px，辅助文字通常 11–12px。按钮、Tabs、Select、弹窗和菜单统一中性色表面、6/8px 圆角及轻阴影；主动作和选中态保留紫色。按 <code>pointer:coarse</code> 将主要触控区增至 44px，桌面窄窗仍为紧凑模式。指标详情的版本标签与下拉框同行，不再使用大尺寸独立字段。Select 采用原生语义及 <code>appearance:base-select</code> 渐进增强：支持时统一弹出层样式、勾选及高亮；不支持时退回系统选项菜单，保留收起态样式、键盘与表单校验。此改动不新增 API、数据字段或 UI 库依赖。</p>
+<h3>运维基线与验收</h3>
+<p>建议试点压测取 1 租户 500 用户、100 团队、1,000 个节点、1 万观测；并发 30 个读者与 1–3 个写者。目标：授权分页读 P95 ≤ 300ms，普通配置写 P95 ≤ 600ms，千节点发布 ≤ 3s。以上是验收目标，不是实测值。按请求与用例记录 requestId、租户匿名标识、延时、锁等待、授权拒绝、快照补算滞后；同一异常仅边界层记一次。监控 WAL 大小、备份时点与磁盘空间。SQLite 热备使用 Online Backup API 或 <code>.backup</code>，不能只复制主文件而遗漏 WAL；试点建议 RPO ≤ 24h、RTO ≤ 2h，定期从备份恢复并复算校验摘要。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>验收链路</th>
+<th>成功与拒绝断言</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>空库开通 → Admin 首登</td>
+<td>仅一个根组织、战略根及有效 Admin；无默认口令；开通失败无残留</td>
+</tr>
+<tr>
+<td>Admin 建领域/目标 → GM 建团队/行动计划</td>
+<td>同一数据在两个入口可见；GM 不可改平台配置；重试同键不新建；重名在原表单提示</td>
+</tr>
+<tr>
+<td>Admin/GM 发布 SOP → GM 绑定计划</td>
+<td>版本发布后步骤不可改；跨租户、归档或不属于该 SOP 的版本绑定被拒；计划发布后 SOP 升级不回写已发布树</td>
+</tr>
+<tr>
+<td>Admin 换岗/停用、并发移除最后管理员</td>
+<td>主组织和任职时间不重叠；旧会话失效；至少一位有效管理员；保留历史</td>
+</tr>
+<tr>
+<td>五角色穿透测试</td>
+<td>对同一资源测试列表、总数、搜索、详情、对齐、证据和历史；跨租户一律隐藏；父敏感不向下继承；敏感权限变化后不能读旧缓存</td>
+</tr>
+<tr>
+<td>两人修改同计划 / 同时发布</td>
+<td>一人成功，另一请求获 412；成功发布的树校验和稳定；修订不改旧版本</td>
+</tr>
+<tr>
+<td>填报、迟到、更正、过期</td>
+<td>同一来源幂等；缺失不当作 0；过期不判达成；更正追加快照；按时点读取时不改写旧规则或输入</td>
+</tr>
+<tr>
+<td>SQLite 到 MySQL</td>
+<td>共用仓储契约、事务并发、授权、快照一致性和 HTTP 契约回归；行数/FK/SHA-256 对账通过才切流</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>交付顺序：</strong> ① 租户、会话、组织、任职与审计；② 公司战略树、SOP 库和两角色交接；③ 指标、手工观测与进展；④ 发布、回放、复盘、权限穿透和备份演练。每一段均能以 UI → API → 数据库 → 刷新验证。后续执行模块只消费明确发布的计划版本和钉住的 SOP 版本，并提交观测契约，不直接改规划侧进度。</p>
+</section><section id="model"><h1>一期独立数据模型</h1>
+<p>本文件说明业务对象、所有权和写入边界。物理模型由 <a href="001_initial.sqlite.sql"><code>001_initial.sqlite.sql</code></a> 基线及 <a href="../hengce/api/002_sop_seal.sql">002</a>、<a href="../hengce/api/003_metric_series.sql">003</a>、<a href="../hengce/api/004_plan_lifecycle.sql">004</a> 增量迁移组成，服务启动依次执行。v1.1 的指标独立取数变更见 §3；全量 ER 中的执行实体仍不在本期。五角色以 PRD §3.4 为准。</p>
+<h2>1　租户、身份与组织</h2>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="身份与组织｜主键关联与基数" viewBox="0 0 1120 600"><title>身份与组织｜主键关联与基数</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">身份与组织｜主键关联与基数</text><rect x="22" y="67" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="92" class="head" text-anchor="start">tenant</text><text x="36" y="115" class="small" text-anchor="start"></text><line x1="255" y1="98" x2="540" y2="98" marker-end="url(#arrow)"/><text x="394" y="89" class="small" text-anchor="middle">1 : N · 租户隔离</text><rect x="545" y="67" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="92" class="head" text-anchor="start">org_unit</text><text x="559" y="115" class="small" text-anchor="start"></text><text x="794" y="95" class="small" text-anchor="start">parent_id 构成组织树</text><rect x="22" y="132" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="157" class="head" text-anchor="start">actor</text><text x="36" y="180" class="small" text-anchor="start"></text><line x1="255" y1="163" x2="540" y2="163" marker-end="url(#arrow)"/><text x="394" y="154" class="small" text-anchor="middle">1 : 0..1 · 人类资料</text><rect x="545" y="132" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="157" class="head" text-anchor="start">app_user</text><text x="559" y="180" class="small" text-anchor="start"></text><text x="794" y="160" class="small" text-anchor="start">可改名，不改变主体 ID</text><rect x="22" y="197" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="222" class="head" text-anchor="start">app_user</text><text x="36" y="245" class="small" text-anchor="start"></text><line x1="255" y1="228" x2="540" y2="228" marker-end="url(#arrow)"/><text x="394" y="219" class="small" text-anchor="middle">1 : N · 主组织历史</text><rect x="545" y="197" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="222" class="head" text-anchor="start">org_membership</text><text x="559" y="245" class="small" text-anchor="start"></text><text x="794" y="225" class="small" text-anchor="start">有效主组织最多一个</text><rect x="22" y="262" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="287" class="head" text-anchor="start">org_unit</text><text x="36" y="310" class="small" text-anchor="start"></text><line x1="255" y1="293" x2="540" y2="293" marker-end="url(#arrow)"/><text x="394" y="284" class="small" text-anchor="middle">1 : N · 同租户</text><rect x="545" y="262" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="287" class="head" text-anchor="start">org_membership</text><text x="559" y="310" class="small" text-anchor="start"></text><text x="794" y="290" class="small" text-anchor="start">不是角色授权</text><rect x="22" y="327" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="352" class="head" text-anchor="start">actor</text><text x="36" y="375" class="small" text-anchor="start"></text><line x1="255" y1="358" x2="540" y2="358" marker-end="url(#arrow)"/><text x="394" y="349" class="small" text-anchor="middle">1 : N · 任职历史</text><rect x="545" y="327" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="352" class="head" text-anchor="start">appointment</text><text x="559" y="375" class="small" text-anchor="start"></text><text x="794" y="355" class="small" text-anchor="start">有效租户角色最多一个</text><rect x="22" y="392" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="417" class="head" text-anchor="start">role</text><text x="36" y="440" class="small" text-anchor="start"></text><line x1="255" y1="423" x2="540" y2="423" marker-end="url(#arrow)"/><text x="394" y="414" class="small" text-anchor="middle">1 : N · 固定角色</text><rect x="545" y="392" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="417" class="head" text-anchor="start">appointment</text><text x="559" y="440" class="small" text-anchor="start"></text><text x="794" y="420" class="small" text-anchor="start">角色不沿组织继承</text><rect x="22" y="457" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="482" class="head" text-anchor="start">role / permission</text><text x="36" y="505" class="small" text-anchor="start"></text><line x1="255" y1="488" x2="540" y2="488" marker-end="url(#arrow)"/><text x="394" y="479" class="small" text-anchor="middle">各 1 : N · 授权对</text><rect x="545" y="457" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="482" class="head" text-anchor="start">role_permission</text><text x="559" y="505" class="small" text-anchor="start"></text><text x="794" y="485" class="small" text-anchor="start">系统预置，不开放编辑</text><rect x="22" y="522" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="547" class="head" text-anchor="start">app_user</text><text x="36" y="570" class="small" text-anchor="start"></text><line x1="255" y1="553" x2="540" y2="553" marker-end="url(#arrow)"/><text x="394" y="544" class="small" text-anchor="middle">1 : N · 令牌散列</text><rect x="545" y="522" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="547" class="head" text-anchor="start">session</text><text x="559" y="570" class="small" text-anchor="start"></text><text x="794" y="550" class="small" text-anchor="start">epoch 变化后旧会话失效</text></svg></figure></p>
+<pre><code class="language-mermaid">erDiagram
+  TENANT ||--o{ ORG_UNIT : contains
+  ORG_UNIT o|--o{ ORG_UNIT : parent
+  TENANT ||--o{ ACTOR : owns
+  ACTOR ||--o| APP_USER : humanProfile
+  APP_USER ||--o{ ORG_MEMBERSHIP : joins
+  ORG_UNIT ||--o{ ORG_MEMBERSHIP : accepts
+  ACTOR ||--o{ APPOINTMENT : assigned
+  ROLE ||--o{ APPOINTMENT : assignedAs
+  ROLE ||--o{ ROLE_PERMISSION : has
+  PERMISSION ||--o{ ROLE_PERMISSION : grants
+  APP_USER ||--o{ SESSION : signsIn
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>主键与关键字段</th>
+<th>写入者、关系与有效性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tenant</code></td>
+<td><code>id</code>；唯一 <code>slug</code>，<code>status,timezone,settings_json,revision</code></td>
+<td>部署引导服务开通，Admin 只改本租户配置；<code>settings_json</code> 校验财年起始月、更新频率、复盘模板；租户暂停由运维处理。</td>
+</tr>
+<tr>
+<td><code>actor</code></td>
+<td>租户内 <code>id,kind</code></td>
+<td>跨域只传稳定主体 ID。首期只创建 human；agent/service 枚举不意味着可登录或审批。</td>
+</tr>
+<tr>
+<td><code>app_user</code></td>
+<td><code>actor_id,email_key,display_name,password_hash,status,auth_epoch,must_change_password,revision</code></td>
+<td>每租户每主体最多一个人类资料。email 统一 trim、大小写规范化；不可作为业务外键。密码只存 Argon2id 编码散列。</td>
+</tr>
+<tr>
+<td><code>org_unit</code></td>
+<td><code>id,parent_id,name,name_key,status,revision</code></td>
+<td>一租户一个根；管理团队、销售/研发等均为组织单元，不另造一套“部门团队”表。改父时查整条祖先链，禁止成环；归档不能遗留有效成员或在用计划。首期不提供删除接口。</td>
+</tr>
+<tr>
+<td><code>org_membership</code></td>
+<td><code>user_id,org_id,valid_from,valid_to</code></td>
+<td>有效主组织的唯一事实。<code>valid_to IS NULL</code> 部分唯一；调岗在同一事务关旧开新，不覆盖历史。首期不排未来生效区间。</td>
+</tr>
+<tr>
+<td><code>role</code> / <code>permission</code> / <code>role_permission</code></td>
+<td>角色代码、操作代码、二者的复合主键</td>
+<td>全局只读种子；五固定角色共享字典，无自定义角色、逐人授权或上下级角色继承。配置通过下表分配。</td>
+</tr>
+<tr>
+<td><code>appointment</code></td>
+<td><code>actor_id,role_code,valid_from,valid_to</code></td>
+<td>即租户级 RBAC 分配，当前只有一个有效角色，与主组织独立。换角色结束旧记录，审计保留旧任职 ID。</td>
+</tr>
+<tr>
+<td><code>session</code></td>
+<td><code>user_id,token_hash,csrf_hash,auth_epoch,expires_at,revoked_at</code></td>
+<td>令牌全局唯一。服务端检查租户、成员、期限、撤销时间以及 epoch；轮换不更改业务 ID。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>兼容外部目录。</strong> 应用只认识本地 <code>actorId/userId/orgId</code>。未来由 <code>DirectoryProvider</code> 解析 <code>(tenantId, connectionId, externalType, stableExternalId)</code>，显式映射到本地 ID，连接与本地成员生命周期分离。AD 可使用 objectGUID，LDAP 选稳定 entryUUID；不以邮箱、DN 匹配授权。外部组映射规则需管理员批准，冲突不自动选最大权限。首期不建同步队列、连接器或预置外部身份，不把映射字段塞进计划表。</p>
+<h2>2　战略规划</h2>
+<p><strong>规划状态（迁移 <a href="../hengce/api/004_plan_lifecycle.sql">004</a>）</strong>：<code>plan_node.status</code> 与单向标记 <code>ever_published</code> 共同决定状态：<code>active/0</code> 为未发布，<code>active/1</code> 为已发布，<code>archived/0</code> 为已删除，<code>archived/1</code> 为已作废。标记首次发布后不再复位；既有快照按租户、节点 ID 回填。工作读模型仅使用活动节点；已删除 ID 返回 404，已作废 ID 可按原有可见范围读取但不允许写入。<code>plan_node_version</code>、发布快照和观测均保持不可变；同级活动名称的唯一索引不占用已退出对象的名称。</p>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="战略规划｜稳定身份、正文版本与整树发布" viewBox="0 0 1120 470"><title>战略规划｜稳定身份、正文版本与整树发布</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">战略规划｜稳定身份、正文版本与整树发布</text><rect x="22" y="67" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="92" class="head" text-anchor="start">strategy_map</text><text x="36" y="115" class="small" text-anchor="start"></text><line x1="255" y1="98" x2="540" y2="98" marker-end="url(#arrow)"/><text x="394" y="89" class="small" text-anchor="middle">1 : N · 当前结构</text><rect x="545" y="67" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="92" class="head" text-anchor="start">plan_node</text><text x="559" y="115" class="small" text-anchor="start"></text><text x="794" y="95" class="small" text-anchor="start">area → goal → tactic</text><rect x="22" y="132" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="157" class="head" text-anchor="start">plan_node</text><text x="36" y="180" class="small" text-anchor="start"></text><line x1="255" y1="163" x2="540" y2="163" marker-end="url(#arrow)"/><text x="394" y="154" class="small" text-anchor="middle">1 : N · 不可变正文</text><rect x="545" y="132" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="157" class="head" text-anchor="start">plan_node_version</text><text x="559" y="180" class="small" text-anchor="start"></text><text x="794" y="160" class="small" text-anchor="start">current_version_id 只能指自己</text><rect x="22" y="197" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="222" class="head" text-anchor="start">strategy_map</text><text x="36" y="245" class="small" text-anchor="start"></text><line x1="255" y1="228" x2="540" y2="228" marker-end="url(#arrow)"/><text x="394" y="219" class="small" text-anchor="middle">1 : N · 整树冻结</text><rect x="545" y="197" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="222" class="head" text-anchor="start">strategy_map_version</text><text x="559" y="245" class="small" text-anchor="start"></text><text x="794" y="225" class="small" text-anchor="start">tree_json 与 checksum 同一行</text><rect x="22" y="262" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="287" class="head" text-anchor="start">strategy_map_version</text><text x="36" y="310" class="small" text-anchor="start"></text><line x1="255" y1="293" x2="540" y2="293" marker-end="url(#arrow)"/><text x="394" y="284" class="small" text-anchor="middle">JSON 钉版 · 非物理 FK</text><rect x="545" y="262" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="287" class="head" text-anchor="start">plan_node_version</text><text x="559" y="310" class="small" text-anchor="start"></text><text x="794" y="290" class="small" text-anchor="start">发布后不追随最新指针</text><rect x="22" y="327" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="352" class="head" text-anchor="start">plan_node（goal）</text><text x="36" y="375" class="small" text-anchor="start"></text><line x1="255" y1="358" x2="540" y2="358" marker-end="url(#arrow)"/><text x="394" y="349" class="small" text-anchor="middle">2 个目标端点 → 1 条边</text><rect x="545" y="327" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="352" class="head" text-anchor="start">goal_alignment</text><text x="559" y="375" class="small" text-anchor="start"></text><text x="794" y="355" class="small" text-anchor="start">不是组织上下级关系</text><rect x="22" y="392" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="417" class="head" text-anchor="start">org_unit / app_user</text><text x="36" y="440" class="small" text-anchor="start"></text><line x1="255" y1="423" x2="540" y2="423" marker-end="url(#arrow)"/><text x="394" y="414" class="small" text-anchor="middle">各 1 : N · 归属与责任</text><rect x="545" y="392" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="417" class="head" text-anchor="start">plan_node_version</text><text x="559" y="440" class="small" text-anchor="start"></text><text x="794" y="420" class="small" text-anchor="start">restricted 是当前对象的门禁</text></svg></figure></p>
+<pre><code class="language-mermaid">erDiagram
+  STRATEGY_MAP ||--o{ PLAN_NODE : contains
+  STRATEGY_MAP ||--o{ STRATEGY_MAP_VERSION : publishes
+  PLAN_NODE o|--o{ PLAN_NODE : parent
+  PLAN_NODE ||--|{ PLAN_NODE_VERSION : revises
+  PLAN_NODE ||--o{ GOAL_ALIGNMENT : fromGoal
+  PLAN_NODE ||--o{ GOAL_ALIGNMENT : toGoal
+  ORG_UNIT ||--o{ PLAN_NODE_VERSION : responsibleOrg
+  APP_USER ||--o{ PLAN_NODE_VERSION : owner
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>关键字段</th>
+<th>业务含义与约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strategy_map</code></td>
+<td><code>tenant_id,id,name,current_version_id,revision</code></td>
+<td>首期每租户一个「公司战略规划」根。revision 跟踪当前编辑树，不等于发布号。复合 FK 保证指针指向自己的发布版本。</td>
+</tr>
+<tr>
+<td><code>strategy_map_version</code></td>
+<td><code>map_id,version_no,tree_json,tree_checksum,publisher_id,published_at</code></td>
+<td>版本行本身即整树快照。正文不允许 UPDATE/DELETE；已取代由“非当前指针”推导。变更说明进同事务发布审计。</td>
+</tr>
+<tr>
+<td><code>plan_node</code></td>
+<td><code>map_id,kind,parent_id,position,current_version_id,restricted,status,name_key,revision</code></td>
+<td><code>area / goal / tactic</code> 三种固定类型，复用稳定 ID 与当前结构。<code>parent_id</code> 表达战略分解，<strong>不是组织父级或敏感继承链</strong>。<code>name_key</code> 仅为当前同级唯一索引的规范化投影，不是第二份历史名称。</td>
+</tr>
+<tr>
+<td><code>plan_node_version</code></td>
+<td><code>node_id,version_no,name,description,org_id,owner_user_id,responsible_role,period_start/end,target_refs_json,created_by,created_at</code></td>
+<td>领域只要求名称；目标含归属、责任岗位/人、周期、指标绑定；行动计划必有团队和责任人。<code>restricted</code> 是稳定对象上的当前访问策略；发布时同时冻结当时的标签用于解释。</td>
+</tr>
+<tr>
+<td><code>goal_alignment</code></td>
+<td><code>from_goal_id,to_goal_id</code>，唯一有向边</td>
+<td>from 支撑 to，不等于父子。服务层验证两个端点均是同租户同地图目标，无自环、重复或有向环；发布冻结边列表。</td>
+</tr>
+</tbody>
+</table></div>
+<p>这是一期<strong>物理合表、领域对象分开</strong>的选择：领域、目标、行动计划有三个命令处理器、DTO 和校验器，禁止暴露 <code>PATCH /nodes/{id}</code> 万能接口。逻辑 ER 的 <code>goal_version</code>、<code>action_plan_version</code> 分别投影到 kind=goal/tactic 的版本行。未来执行册消费已发布的行动计划版本 ID，不引用当前身份指针；本期不创建执行实例。</p>
+<p>当前实现的发布 <code>tree_json</code> 为 <code>{tree,alignments,summary}</code>，tree 内含领域、目标与行动计划的版本化正文。新目标的 <code>target_refs_json</code> 为 <code>[{measureId,metricVersionId,baseline,target?,lower?,upper?,mandatory}]</code>；旧目标版本不重写，在读取投影中补充 measureId。整树冻结目标及指标版本。应用层在租户事务校验 JSON 内所有 ID；SQLite 的 json_valid 只校验语法。发布保存正文 SHA-256；历史读取不以当前指针覆盖已冻结正文，仅按当前权限过滤可见对象。</p>
+<h2>3　指标、进度与复盘</h2>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="独立指标、目标衡量项与共享观测" viewBox="0 0 1060 540">
+<title>指标独立取数 · 目标通过衡量项引用</title>
+<style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849;font-size:14px}.title{font-size:24px;font-weight:650}.head{font-size:17px;font-weight:650}.note{fill:#526d76;font-size:13px}.box{fill:white;stroke:#b7cfcb;stroke-width:1.5}.edge{fill:none;stroke:#568780;stroke-width:2}</style>
+<defs><marker id="metric-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" fill="none" stroke="#568780"/></marker></defs>
+<rect width="1060" height="540" fill="#f8faf8"/>
+<text class="title" x="28" y="40">指标独立取数 · 目标通过衡量项引用</text>
+<g transform="translate(28 78)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">MetricDefinition 指标</text><text x="16" y="60">编码 · 维护人 · 当前版本</text><text x="16" y="90">未关联目标也可填报</text></g>
+<g transform="translate(386 78)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">MetricVersion 口径版本</text><text x="16" y="60">类型 · 来源 · 周期 · 汇总方式</text><text x="16" y="90">latest / sum / avg · 不可变</text></g>
+<g transform="translate(744 78)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">MetricObservation 观测</text><text x="16" y="60">值 · 周期 · 时间 · 证据</text><text x="16" y="90">无 goalId · 更正追加</text></g>
+<path class="edge" d="M313 136H386" marker-end="url(#metric-arrow)"/><text class="note" x="329" y="122">1 : N</text>
+<path class="edge" d="M671 136H744" marker-end="url(#metric-arrow)"/><text class="note" x="687" y="122">1 : N</text>
+<g transform="translate(28 270)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">MetricMeasure 衡量项</text><text x="16" y="60">稳定 ID · 目标 ID · 指标 ID</text><text x="16" y="90">一对目标与指标一个衡量项</text></g>
+<g transform="translate(386 270)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">GoalVersion 目标版本</text><text x="16" y="60">钉住衡量项与指标口径版本</text><text x="16" y="90">独立阈值 · 基准 · 是否必达</text></g>
+<g transform="translate(744 270)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">ProgressSnapshot 快照</text><text x="16" y="60">周期值＋目标阈值 → 达标状态</text><text x="16" y="90">规则版本 · 输入集合 · 证据</text></g>
+<path class="edge" d="M170 194V270" marker-end="url(#metric-arrow)"/><text class="note" x="181" y="235">被多个目标引用</text>
+<path class="edge" d="M386 328H313" marker-end="url(#metric-arrow)"/>
+<path class="edge" d="M528 270V194" marker-end="url(#metric-arrow)"/><text class="note" x="540" y="235">固定版本</text>
+<path class="edge" d="M671 328H744" marker-end="url(#metric-arrow)"/>
+<path class="edge" d="M887 194V270" marker-end="url(#metric-arrow)"/><text class="note" x="897" y="235">统一周期值</text>
+<text x="28" y="445">填报一次：所有引用同版本、同周期的目标共享实际值，各自按阈值判定。</text>
+<text class="note" x="28" y="480">旧观测完整归档；跨目标同周期值冲突时待确认。原规划发布和历史快照不修改。</text>
+<text class="note" x="28" y="510">本期类型与来源均为手动。周期内汇总不等于指标树计算，不提供外部连接器。</text>
+</svg>
+</figure></p>
+<pre><code class="language-mermaid">erDiagram
+  METRIC_DEFINITION ||--|{ METRIC_VERSION : defines
+  METRIC_DEFINITION ||--o{ METRIC_MEASURE : referencedBy
+  PLAN_NODE ||--o{ METRIC_MEASURE : measures
+  PLAN_NODE_VERSION }o--o{ METRIC_VERSION : pinnedTargetRefs
+  METRIC_VERSION ||--o{ METRIC_OBSERVATION : measures
+  METRIC_OBSERVATION o|--o{ METRIC_OBSERVATION : corrects
+  PLAN_NODE_VERSION ||--o{ PROGRESS_SNAPSHOT : evaluates
+  PROGRESS_SNAPSHOT o|--o{ REVIEW_NOTE : supports
+  PLAN_NODE_VERSION ||--o{ REVIEW_NOTE : reviews
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>关键字段</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>metric_definition</code></td>
+<td>租户内唯一 <code>code</code>、<code>current_version_id,revision,owner_user_id</code></td>
+<td>独立指标和维护人；管理员/维护人可录入，目标权限不授予写权。未关联目标也可取数。维护人改变不改历史口径。</td>
+</tr>
+<tr>
+<td><code>metric_version</code></td>
+<td><code>metric_id,version_no,definition,unit,direction,cadence,freshness_hours,metric_type,source_type,source_name,aggregation</code></td>
+<td>通用口径版本；存储类型字段保持旧 manual 约束，计算类型由 metric_calculation 子类型投影。周期日/月/季/年；手动汇总 latest/sum/avg，里程碑仅 latest。按版本冻结。</td>
+</tr>
+<tr>
+<td><code>metric_calculation</code></td>
+<td><code>metric_version_id,fn,source_a_version_id,source_b_version_id,window,period_count</code></td>
+<td>计算口径子类型，来源为固定手动版本；规则不可变，可作为目标绑定来源，不接受直接观测。</td>
+</tr>
+<tr>
+<td><code>metric_measure</code></td>
+<td><code>id,goal_id,metric_id</code></td>
+<td>同租户目标与稳定指标唯一配对；阈值及所选版本仍在目标版本 target_refs_json 中，新增 measureId。取消关联保留身份与历史。</td>
+</tr>
+<tr>
+<td><code>metric_data_series</code> / <code>metric_version_series</code></td>
+<td><code>metric_id,series_id,metric_version_id</code></td>
+<td>稳定指标有一个或多个原始序列；每个手动版本固定属于一个序列，复合外键阻止跨指标或租户绑定。详见<a href="%E6%8C%87%E6%A0%87%E6%A8%A1%E5%9D%97%E8%AE%BE%E8%AE%A1.md">指标模块设计</a>。</td>
+</tr>
+<tr>
+<td><code>metric_observation</code></td>
+<td><code>series_id,metric_version_id,period,decimal_value,source_type,evidence_ref,observed_at,received_at,actor_id,supersedes_id</code></td>
+<td>无 goal_id；只追加，所有引用目标共享。更正同序列同周期，写入时核对版本归属；<code>(tenant_id,supersedes_id)</code> 非空唯一。业务周期由观测时间和租户时区校验，不限制于某个目标的起止日。</td>
+</tr>
+<tr>
+<td><code>legacy_metric_observation</code></td>
+<td>原 metric_observation 全字段，含 goal_id</td>
+<td>003 整表改名归档，保留原值、证据及更正链、旧快照输入 ID；保留不可变触发器。运行时不作为新序列重复累计。</td>
+</tr>
+<tr>
+<td><code>metric_migration_conflict</code></td>
+<td><code>metric_version_id,period,legacy_ids_json,resolved_observation_id</code></td>
+<td>旧目标同周期最新有效值不一致时产生；未确认返回缺失。统一填报后记录确认观测 ID；原记录不删除。</td>
+</tr>
+<tr>
+<td><code>progress_snapshot</code></td>
+<td><code>goal_version_id,as_of,computed_at,rule_version,observation_set_json,result_json,checksum</code></td>
+<td><code>result_json</code> 存各指标原值、进度、状态、来源组成、新鲜度、证据引用；source_mix 首期均为 manual。当前快照按目标版本、as_of、computed_at、id 排序选出，无需更新旧行。规则版本不可复用、覆盖或删除。</td>
+</tr>
+<tr>
+<td><code>review_note</code></td>
+<td><code>goal_version_id,snapshot_id,conclusion,next_step,actor_id,created_at</code></td>
+<td>人工复盘绑定当时目标及可选快照；服务校验快照同版本。复盘不修改观测。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>计算与展示。</strong> <code>data-series.v3</code> 先按序列、业务周期聚合独立观测，再分别应用各目标阈值；近期数值展示当前及前三周期。latest 取最新有效记录，sum/avg 聚合未被更正替代的记录；缺失或旧数据冲突不补零、不跨期取值。旧 <code>progress.v1</code> 快照保留，不重写。</p>
+<p><strong>计算指标子类型（迁移 005）。</strong> <code>metric_calculation(tenant_id,metric_version_id,fn,source_a_version_id,source_b_version_id,window,period_count)</code> 以租户和口径版本为主键，三个版本引用均为租户内复合外键；不可更新/删除，来源列有索引。为保持旧表和引用不变，<code>metric_version.metric_type/source_type</code> 仍保留历史 manual 约束；存在子类型行时，API 逻辑类型为 calculated，否则为 manual。来源必须是手动版本，不允许自引用或嵌套计算。修改规则新增 metric_version 与子类型行，已有目标固定旧版本。</p>
+<p><code>window</code> 为 periods/halfYear/year，period_count 为 1–1200；空周期补 0，平均除以完整期数，占比为窗口合计之比，零分母/冲突不能补 0。派生值不落 metric_observation，绑定后由 calculated-series.v2 形成目标快照，原始手动数据及历史快照保持原样。来源填报同事务重算直接目标及计算依赖目标。API <code>seriesWindow/calculationNote</code> 为响应元数据。</p>
+<p><strong>最近有效周期展示（v1.5，无存储迁移）。</strong> <code>MetricDetail.displayValue</code> 和 <code>GoalProgress.displayMeasures</code> 均为请求时只读投影，复用所选版本对应数据序列的观测与更正链，不落表。手动指标本期缺失时向前查找最近有效周期；返回真实 <code>period</code>、<code>value</code>、<code>freshness</code>、证据与时间，回退附 <code>isFallback</code> / <code>requestedPeriod</code>。不修改空周期、不创建继承观测，也不改变 <code>progress_snapshot.result_json</code>、规则版本和校验和。目标达标汇总只使用正式快照；计算窗口仍读取原始周期点，禁止消费回退投影。历史/asOf 查询不返回当前投影。</p>
+<p>旧浏览器 localStorage <code>{id,name,fn,a,b,n,window,customWindow,baseMetricId?}</code> 由管理员加载工作区时导入：普通展示用确定性 <code>CALC-&lt;id&gt;</code> 编码建档，附着手动指标的展示产生其新口径版本；来源版本取迁移时版本，旧 ratio 无 window 按 1 期。仅成功项移出旧列表，原文保存在原键的 <code>:backup</code>；失败项保留。该兼容过程无须重写已有目标引用。</p>
+<p><strong>前端完成率投影。</strong> 衡量项模型已由 <code>metric_measure</code> 的身份和目标版本 <code>target_refs_json</code> 的配置组成，无需新增表。当前界面使用绑定阈值、对应版本方向和快照中的实际值通过 <code>web/measure-completion.ts</code> 即时求值，结果不持久化、不回写观测或目标。不新增 completion_rate 字段；编辑预览只在表单本地生效。<code>progress_snapshot.result_json.measures[].progress</code> 继续保存服务端计算结果，用于历史/复盘/兼容；不得用当前阈值覆盖历史值。目标状态与新鲜度仍由服务端判定。</p>
+<p><strong>迁移过程。</strong> 003 在事务中归档旧表、建新表和衡量项身份，随后按事件时间归一周期。各目标每周期取最新有效值，同值去重为一份，不同值进入冲突表。旧 cadence 不属于日/月/季/年时按月兼容而不改历史版本原文。默认迁移后维护人为固定 Admin，可通过指标编辑重新指定。目标旧版本与发布快照保持原文；读取旧目标时补充稳定 measureId 投影。所有原始行仍保留，迁移失败完整回滚。</p>
+<h2>4　SOP 方法库</h2>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SOP 方法库｜稳定身份、不可变版本与计划钉版" viewBox="0 0 1120 405"><title>SOP 方法库｜稳定身份、不可变版本与计划钉版</title><style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849}.title{font-size:22px;font-weight:650}.small{font-size:13px;fill:#435769}.head{font-size:16px;font-weight:650}.num{font-size:12px;fill:#166862}path,line{stroke:#719298;stroke-width:1.7;fill:none}</style><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" style="stroke:#719298"/></marker></defs><rect width="100%" height="100%" fill="#f8faf8"/><text x="22" y="36" class="title" text-anchor="start">SOP 方法库｜稳定身份、不可变版本与计划钉版</text><rect x="22" y="67" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="92" class="head" text-anchor="start">sop_definition</text><text x="36" y="115" class="small" text-anchor="start"></text><line x1="255" y1="98" x2="540" y2="98" marker-end="url(#arrow)"/><text x="394" y="89" class="small" text-anchor="middle">1 : N · 版本链</text><rect x="545" y="67" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="92" class="head" text-anchor="start">sop_version</text><text x="559" y="115" class="small" text-anchor="start"></text><text x="794" y="95" class="small" text-anchor="start">current_version_id 指向当前发布</text><rect x="22" y="132" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="157" class="head" text-anchor="start">sop_version</text><text x="36" y="180" class="small" text-anchor="start"></text><line x1="255" y1="163" x2="540" y2="163" marker-end="url(#arrow)"/><text x="394" y="154" class="small" text-anchor="middle">1 : N · 步骤</text><rect x="545" y="132" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="157" class="head" text-anchor="start">sop_step</text><text x="559" y="180" class="small" text-anchor="start"></text><text x="794" y="160" class="small" text-anchor="start">发布后步骤不可修改</text><rect x="22" y="197" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="222" class="head" text-anchor="start">sop_version</text><text x="36" y="245" class="small" text-anchor="start"></text><line x1="255" y1="228" x2="540" y2="228" marker-end="url(#arrow)"/><text x="394" y="219" class="small" text-anchor="middle">1 : N · 验收条件</text><rect x="545" y="197" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="222" class="head" text-anchor="start">sop_acceptance_criterion</text><text x="559" y="245" class="small" text-anchor="start"></text><text x="794" y="225" class="small" text-anchor="start">条件随版本冻结</text><rect x="22" y="262" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="287" class="head" text-anchor="start">plan_node_version（tactic）</text><text x="36" y="310" class="small" text-anchor="start"></text><line x1="255" y1="293" x2="540" y2="293" marker-end="url(#arrow)"/><text x="394" y="284" class="small" text-anchor="middle">N : 1 · 发布时钉版</text><rect x="545" y="262" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="287" class="head" text-anchor="start">sop_version</text><text x="559" y="310" class="small" text-anchor="start"></text><text x="794" y="290" class="small" text-anchor="start">计划版本固定方法版本</text><rect x="22" y="327" width="230" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="36" y="352" class="head" text-anchor="start">sop_version</text><text x="36" y="375" class="small" text-anchor="start"></text><line x1="255" y1="358" x2="540" y2="358" marker-end="url(#arrow)"/><text x="394" y="349" class="small" text-anchor="middle">N : 1 · 默认审批角色</text><rect x="545" y="327" width="235" height="48" rx="8" fill="#fff" stroke="#b7cfcb"/><text x="559" y="352" class="head" text-anchor="start">role</text><text x="559" y="375" class="small" text-anchor="start"></text><text x="794" y="355" class="small" text-anchor="start">设置只声明要求，不放宽权限</text></svg></figure></p>
+<pre><code class="language-mermaid">erDiagram
+  SOP_DEFINITION ||--|{ SOP_VERSION : publishes
+  SOP_VERSION ||--o{ SOP_STEP : contains
+  SOP_VERSION ||--o{ SOP_ACCEPTANCE_CRITERION : verifies
+  PLAN_NODE_VERSION }o--o| SOP_VERSION : pins
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>关键字段</th>
+<th>业务含义与约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sop_definition</code></td>
+<td><code>code,name,category,description,owner_user_id,current_version_id,status,revision</code></td>
+<td>稳定身份，租户内 <code>code</code> 唯一。<code>current_version_id</code> 指向当前发布版本；归档只改 status，保留历史版本与计划钉版。</td>
+</tr>
+<tr>
+<td><code>sop_version</code></td>
+<td><code>sop_id,version_no,execution_mode,approval_mode,default_approver_role,default_timeout_minutes,evidence_required_default,change_summary,checksum,published_at,published_by</code></td>
+<td>一次不可变发布。执行设置一期合并进版本行；<code>execution_mode</code> 只表达人工/混合/自动的说明性方法，一期不启动执行器。审批与证据只声明要求，不能放宽权限。</td>
+</tr>
+<tr>
+<td><code>sop_step</code></td>
+<td><code>sop_version_id,step_no,name,description,step_type,executor_type,evidence_required,timeout_minutes,approval_gate</code></td>
+<td>版本内步骤，<code>(sop_version_id,step_no)</code> 唯一。步骤随版本冻结，发布后不可增删改。</td>
+</tr>
+<tr>
+<td><code>sop_acceptance_criterion</code></td>
+<td><code>sop_version_id,criterion_no,description,criterion_type,mandatory,evidence_required</code></td>
+<td>版本级验收条件；<code>mandatory</code> 仅作为计划说明与二期验收预设，一期不产生验收记录。</td>
+</tr>
+<tr>
+<td><code>plan_node_version.sop_version_id</code></td>
+<td>可空，复合 FK → <code>sop_version(tenant_id,id)</code></td>
+<td>仅 <code>kind=tactic</code> 可填写；写入计划版本时校验同租户。发布 <code>tree_json</code> 时冻结该计划版本 ID，SOP 升级不回溯已发布计划。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一期裁剪。</strong> 不建 <code>sop_applicability</code>、<code>sop_role_binding</code>、<code>sop_execution_setting</code>、能力引用和 SOP 运行实例；对应能力在二期随执行册引入。<code>sop_version</code> 的默认审批角色复用 <code>role</code> 字典，不能直接授予操作权限。<code>sop.write</code> 仅授予策略管理员与总经理，其他角色只读；SOP 引用不改变行动计划的可见范围与敏感门禁。</p>
+<h2>5　审计与技术表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>主键与用途</th>
+<th>事务 / 保留</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>audit_event</code></td>
+<td>租户内事件 ID、主体、任职、请求 ID、资源类型/ID、操作、<code>change_json</code>、时间</td>
+<td>与业务写入同事务；白名单记录前后值或摘要，禁止口令、令牌。首次开通可无任职，显式标记 provisioning。</td>
+</tr>
+<tr>
+<td><code>idempotency_record</code></td>
+<td><code>(tenant_id,actor_id,route_key,idem_key)</code> 唯一，保存规范化请求摘要与结果资源 ID</td>
+<td>成功提交才记；重复请求重做当前权限检查，返回同一结果资源引用；若权限已失效不返回旧数据。建议保留 24 小时，过期清理。</td>
+</tr>
+<tr>
+<td><code>schema_migration</code></td>
+<td>迁移版本和应用时间</td>
+<td>部署时执行一次；失败回滚，不以 <code>IF NOT EXISTS</code> 掩盖部分迁移。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>6　索引与迁移策略</h2>
+<ul>
+<li>所有租户表使用 <code>(tenant_id,id)</code> 主键；交叉对象用复合 FK 验证同租户，禁止用裸 ID 做关联。角色/权限字典为明确例外。组织、计划树用邻接表；初期递归 CTE，限制最大深度，遇环拒绝保存。组织深度建议上限 32，战略树固定四层含根。</li>
+<li>高频谓词：目录按主组织与有效成员；树按 <code>(tenant_id,parent_id,position,id)</code>；独立观测按 <code>(tenant_id,metric_version_id,period,observed_at,received_at)</code>；历史快照按目标版本与时间。003 增加独立序列、唯一更正与衡量项配对索引；上线按真实数据 <code>EXPLAIN</code> 再优化。</li>
+<li>SQLite 每连接打开外键，WAL，本地持久卷；事务尽量短，写冲突限次随机退避，超限返回 <code>503/10000007</code>。SQLite 的 <code>BEGIN IMMEDIATE</code> 串行化同库关键写入。不能用多副本各挂自己的 SQLite 文件。</li>
+<li>MySQL 目标为 8.0.16+、InnoDB、utf8mb4。SQL 另建方言迁移：UUID 用 <code>CHAR(36)</code>（二进制排序），长索引键设有界 VARCHAR；JSON 用 JSON；时间用 <code>DATETIME(3)</code> UTC；revision 用 BIGINT；规范化名称显式生成，不依赖数据库默认排序规则。余额/测量值可用 DECIMAL(p,6)，API 仍返回十进制字符串。先建表再 <code>ALTER TABLE</code> 补循环 FK，不能照抄 SQLite PRAGMA/触发器语法。</li>
+<li>部分唯一索引改成可空生成列：例 <code>active_actor_id = IF(valid_to IS NULL,actor_id,NULL)</code>，唯一 <code>(tenant_id,active_actor_id)</code>；根节点和未归档同级名称同理。不可变记录由 UPDATE/DELETE 触发器 <code>SIGNAL</code> 及数据库账号权限共同保护。最后管理员、组织移动、发布和更正观测要按租户/地图/目标行 <code>SELECT … FOR UPDATE</code>；统一锁序：租户 → 地图/目标 → 用户/任职。</li>
+<li>迁移演练：冻结写入并在线备份 → 导出规范化 ID/时间/JSON → 装载 MySQL（依赖顺序与指针分两阶段）→ 比对各租户行数、FK、有效任职唯一性、历史树/结果 checksum → 同一 API 契约回归 → 切换 adapter。回退窗口保持旧库只读；新库产生写入后不能直接切回旧库，需先回放增量和复核。<strong>本次只验证 SQLite，MySQL 是后续适配方案。</strong></li>
+<li>SOP 迁移额外检查：四张表按 <code>sop_definition → sop_version → sop_step / sop_acceptance_criterion → plan_node_version</code> 顺序装载；<code>plan_node_version.sop_version_id</code> 必须指向同租户版本；不可变版本由 MySQL 触发器 <code>SIGNAL</code> 与应用层双重保护；计划发布 <code>tree_json</code> 中保存的是计划版本 ID，不是 SOP 当前指针，切换数据库后仍按原版本回放。</li>
+</ul>
+</section><section id="api"><h1>界面与 REST 接口索引</h1>
+<p>所有路径以 <code>/api/v1</code> 开头；下表 <code>T</code> 代表 <code>/tenants/{tenantId}</code>。字段、枚举、必填参数、请求头及响应以同目录 <code>openapi.json</code> 为准。分页均在 Result.data 内。</p>
+<p><strong>衡量项即时完成率（契约 1.2.1）。</strong> 仍为 55 个操作，无新增计算端点。当前界面将目标 <code>definition.targets</code> 的 <code>metricVersionId,baseline,target/lower/upper</code> 与 <code>/workspaceContext</code> 中同版本的 <code>direction</code>、<code>GET T/goalProgress</code> 返回的 <code>snapshot.measures[].value/freshness</code> 组合，在浏览器计算。阈值编辑只使用已加载观测，不发送预览请求；保存仍走 <code>PUT T/goals/{goalId}</code>，共享实际值仍写 <code>POST T/observations</code>，两者均不接收前端完成率。<code>Measure.progress</code> 继续返回服务端固化值以兼容历史；当前视图不依赖该字段，<code>Snapshot.status</code> 仍为权威状态。带 asOf 的历史查询及 snapshots 接口按原结果回放，不以当前阈值重算。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>界面 / 操作</th>
+<th>方法与资源</th>
+<th>入口权限（仍需对象鉴权）</th>
+<th>请求体 → data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>删除未发布目标</td>
+<td><code>DELETE T/goals/{goalId}</code></td>
+<td><code>structure.write</code></td>
+<td>— → Ack</td>
+</tr>
+<tr>
+<td>作废已发布目标</td>
+<td><code>POST T/goals/{goalId}/void</code></td>
+<td><code>structure.write</code></td>
+<td>— → Ack</td>
+</tr>
+<tr>
+<td>删除未发布行动计划</td>
+<td><code>DELETE T/tacticalPlans/{planId}</code></td>
+<td><code>tactic.write</code></td>
+<td>— → Ack</td>
+</tr>
+<tr>
+<td>作废已发布行动计划</td>
+<td><code>POST T/tacticalPlans/{planId}/void</code></td>
+<td><code>tactic.write</code></td>
+<td>— → Ack</td>
+</tr>
+<tr>
+<td>部署引导 / 租户开通</td>
+<td><code>POST /tenants</code></td>
+<td><code>bootstrap</code></td>
+<td>Bootstrap → CreatedTenant</td>
+</tr>
+<tr>
+<td>登录 / 选择租户</td>
+<td><code>POST /sessions</code></td>
+<td><code>public</code></td>
+<td>Login → Session</td>
+</tr>
+<tr>
+<td>登录态 / 导航权限</td>
+<td><code>GET /sessions/current</code></td>
+<td><code>session</code></td>
+<td>— → Session</td>
+</tr>
+<tr>
+<td>退出</td>
+<td><code>DELETE /sessions/current</code></td>
+<td><code>session</code></td>
+<td>— → Ack</td>
+</tr>
+<tr>
+<td>首次登录 / 修改密码</td>
+<td><code>PUT /sessions/current/password</code></td>
+<td><code>session</code></td>
+<td>PasswordChange → Ack</td>
+</tr>
+<tr>
+<td>平台管理 / 工作区</td>
+<td><code>GET T</code></td>
+<td><code>workspace.manage</code></td>
+<td>— → Workspace</td>
+</tr>
+<tr>
+<td>工作区名称、时区、战略默认项</td>
+<td><code>PUT T</code></td>
+<td><code>workspace.manage</code></td>
+<td>Settings → Workspace</td>
+</tr>
+<tr>
+<td>平台管理 / 固定角色权限矩阵</td>
+<td><code>GET T/roles</code></td>
+<td><code>member.read</code></td>
+<td>— → Page<Role></td>
+</tr>
+<tr>
+<td>成员列表或团队范围内负责人候选</td>
+<td><code>GET T/users</code></td>
+<td><code>scoped</code></td>
+<td>— → Page<User></td>
+</tr>
+<tr>
+<td>添加成员及初始任职</td>
+<td><code>POST T/users</code></td>
+<td><code>member.manage</code></td>
+<td>UserInput → User</td>
+</tr>
+<tr>
+<td>成员编辑或查看</td>
+<td><code>GET T/users/{userId}</code></td>
+<td><code>member.read</code></td>
+<td>— → User</td>
+</tr>
+<tr>
+<td>成员、调岗、换角色、停用</td>
+<td><code>PUT T/users/{userId}</code></td>
+<td><code>member.manage</code></td>
+<td>UserEdit → User</td>
+</tr>
+<tr>
+<td>团队目录 / 团队选择</td>
+<td><code>GET T/orgUnits</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<Org></td>
+</tr>
+<tr>
+<td>创建销售团队</td>
+<td><code>POST T/orgUnits</code></td>
+<td><code>org.write</code></td>
+<td>OrgInput → Org</td>
+</tr>
+<tr>
+<td>组织更名或调整上级</td>
+<td><code>PUT T/orgUnits/{orgId}</code></td>
+<td><code>workspace.manage</code></td>
+<td>OrgInput → Org</td>
+</tr>
+<tr>
+<td>工作区规划入口</td>
+<td><code>GET T/strategyMaps</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<Map></td>
+</tr>
+<tr>
+<td>公司战略规划 / 当前树</td>
+<td><code>GET T/strategyMaps/{mapId}</code></td>
+<td><code>plan.read</code></td>
+<td>— → Map</td>
+</tr>
+<tr>
+<td>平台管理 / 创建领域</td>
+<td><code>POST T/strategyMaps/{mapId}/areas</code></td>
+<td><code>structure.write</code></td>
+<td>AreaInput → Area</td>
+</tr>
+<tr>
+<td>领域重命名</td>
+<td><code>PUT T/areas/{areaId}</code></td>
+<td><code>structure.write</code></td>
+<td>AreaInput → Area</td>
+</tr>
+<tr>
+<td>领域下新增目标及指标绑定</td>
+<td><code>POST T/areas/{areaId}/goals</code></td>
+<td><code>structure.write</code></td>
+<td>GoalInput → Goal</td>
+</tr>
+<tr>
+<td>目标详情</td>
+<td><code>GET T/goals/{goalId}</code></td>
+<td><code>plan.read</code></td>
+<td>— → Goal</td>
+</tr>
+<tr>
+<td>目标责任、周期、指标与目标值</td>
+<td><code>PUT T/goals/{goalId}</code></td>
+<td><code>structure.write</code></td>
+<td>GoalInput → Goal</td>
+</tr>
+<tr>
+<td>目标下建行动计划</td>
+<td><code>POST T/goals/{goalId}/tacticalPlans</code></td>
+<td><code>tactic.write</code></td>
+<td>TacticInput → Tactic</td>
+</tr>
+<tr>
+<td>行动计划详情</td>
+<td><code>GET T/tacticalPlans/{planId}</code></td>
+<td><code>plan.read</code></td>
+<td>— → Tactic</td>
+</tr>
+<tr>
+<td>行动计划配置 / 敏感标记 / SOP 钉版</td>
+<td><code>PUT T/tacticalPlans/{planId}</code></td>
+<td><code>tactic.write</code></td>
+<td>TacticInput → Tactic</td>
+</tr>
+<tr>
+<td>SOP 库 / 列表与计划绑定候选</td>
+<td><code>GET T/sops</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<SopSummary></td>
+</tr>
+<tr>
+<td>SOP 库 / 创建并发布首版</td>
+<td><code>POST T/sops</code></td>
+<td><code>sop.write</code></td>
+<td>CreateSopInput → Sop</td>
+</tr>
+<tr>
+<td>SOP 库 / 当前版本详情</td>
+<td><code>GET T/sops/{sopId}</code></td>
+<td><code>plan.read</code></td>
+<td>— → Sop</td>
+</tr>
+<tr>
+<td>SOP 库 / 名称、分类与维护人</td>
+<td><code>PUT T/sops/{sopId}</code></td>
+<td><code>sop.write</code></td>
+<td>UpdateSopInput → Sop</td>
+</tr>
+<tr>
+<td>SOP 库 / 发布新版本</td>
+<td><code>POST T/sops/{sopId}/versions</code></td>
+<td><code>sop.write</code></td>
+<td>SopVersionInput → SopVersion</td>
+</tr>
+<tr>
+<td>SOP 库 / 版本历史</td>
+<td><code>GET T/sops/{sopId}/versions</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<SopVersionSummary></td>
+</tr>
+<tr>
+<td>SOP 库 / 指定版本内容</td>
+<td><code>GET T/sops/{sopId}/versions/{versionId}</code></td>
+<td><code>plan.read</code></td>
+<td>— → SopVersion</td>
+</tr>
+<tr>
+<td>SOP 库 / 归档</td>
+<td><code>POST T/sops/{sopId}/archive</code></td>
+<td><code>sop.write</code></td>
+<td>— → Ack</td>
+</tr>
+<tr>
+<td>跨部门目标对齐投影</td>
+<td><code>GET T/strategyMaps/{mapId}/alignments</code></td>
+<td><code>plan.read</code></td>
+<td>— → Alignment</td>
+</tr>
+<tr>
+<td>建立目标支撑关系</td>
+<td><code>POST T/strategyMaps/{mapId}/alignments</code></td>
+<td><code>structure.write</code></td>
+<td>LinkInput → Link</td>
+</tr>
+<tr>
+<td>取消目标支撑关系</td>
+<td><code>DELETE T/alignments/{linkId}</code></td>
+<td><code>structure.write</code></td>
+<td>— → Ack</td>
+</tr>
+<tr>
+<td>发布整棵战略树</td>
+<td><code>POST T/strategyMaps/{mapId}/versions</code></td>
+<td><code>map.publish</code></td>
+<td>PublicationInput → Publication</td>
+</tr>
+<tr>
+<td>规划历史版本</td>
+<td><code>GET T/strategyMaps/{mapId}/versions</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<Publication></td>
+</tr>
+<tr>
+<td>按当前权限回放历史树</td>
+<td><code>GET T/strategyMaps/{mapId}/versions/{versionId}</code></td>
+<td><code>plan.read</code></td>
+<td>— → Replay</td>
+</tr>
+<tr>
+<td>指标目录及目标绑定候选</td>
+<td><code>GET T/metrics</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<Metric></td>
+</tr>
+<tr>
+<td>指标建档</td>
+<td><code>POST T/metrics</code></td>
+<td><code>metric.manage</code></td>
+<td>NewMetric → Metric</td>
+</tr>
+<tr>
+<td>更新口径并创建不可变版本</td>
+<td><code>PUT T/metrics/{metricId}</code></td>
+<td><code>metric.manage</code></td>
+<td>MetricInput → Metric</td>
+</tr>
+<tr>
+<td>指标详情 / 来源、类型、关联衡量项与完整窗口（默认四期）</td>
+<td><code>GET T/metrics/{metricId}?versionId=&amp;window=periods&amp;periodCount=4</code></td>
+<td><code>plan.read</code> + 指标读范围</td>
+<td>— → MetricDetail</td>
+</tr>
+<tr>
+<td>指标独立观测与证据链</td>
+<td><code>GET T/metrics/{metricId}/observations?versionId=</code></td>
+<td><code>plan.read</code> + 指标读范围</td>
+<td>— → Page<Observation></td>
+</tr>
+<tr>
+<td>指标独立填报与更正（不含 goalId）</td>
+<td><code>POST T/observations</code></td>
+<td><code>observation.write</code> + 指标维护人/Admin</td>
+<td>ObservationInput → Observation</td>
+</tr>
+<tr>
+<td>目标当前引用指标的共享证据投影</td>
+<td><code>GET T/goals/{goalId}/observations</code></td>
+<td><code>plan.read</code> + 目标读范围</td>
+<td>— → Page<Observation></td>
+</tr>
+<tr>
+<td>目标进展 / 范围内卡片</td>
+<td><code>GET T/goalProgress</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<GoalProgress></td>
+</tr>
+<tr>
+<td>目标明细 / 历史进度</td>
+<td><code>GET T/goals/{goalId}/snapshots</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<Snapshot></td>
+</tr>
+<tr>
+<td>经营复盘 / 记录结论</td>
+<td><code>POST T/goals/{goalId}/reviews</code></td>
+<td><code>review.write</code></td>
+<td>ReviewInput → Review</td>
+</tr>
+<tr>
+<td>经营复盘 / 历史</td>
+<td><code>GET T/goals/{goalId}/reviews</code></td>
+<td><code>plan.read</code></td>
+<td>— → Page<Review></td>
+</tr>
+<tr>
+<td>平台管理 / 配置与发布审计</td>
+<td><code>GET T/auditEvents</code></td>
+<td><code>audit.read</code></td>
+<td>— → Page<Audit></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>序列复用（v1.6）。</strong> <code>PUT T/metrics/{metricId}</code> 支持 <code>seriesPolicy=auto|new|reuse</code>，默认按兼容规则决定，不允许跨单位/周期/汇总方式/数值类型强制复用。<code>GET T/metrics/{metricId}</code> 的 <code>versions[].seriesId</code> 仅用于手动版本；观测历史查询的 <code>versionId</code> 仍为实际填报版本。详见<a href="%E6%8C%87%E6%A0%87%E6%A8%A1%E5%9D%97%E8%AE%BE%E8%AE%A1.md">指标模块设计</a>。</p>
+<p><strong>展示投影（v1.5）。</strong> <code>GET metrics/{id}</code> 新增 <code>displayValue</code>（沿用 MetricPeriodValue，附 isFallback/requestedPeriod）；<code>GET goalProgress</code> 新增 <code>displayMeasures</code>（沿用 Measure，回退时附相同标记）。手动指标当前周期缺失时查找所选版本对应序列最近有数据的周期，不受 series 窗口限制；0 是有效值，遵循最新值/求和/平均与更正规则，过滤未来观测及未来接收记录。当前冲突不回退，历史冲突跳过，计算指标不回退。目标开始前不投影，结束后限制在结束日所属周期及以前。历史参考只影响展示，不改变 snapshot 状态、series 明细和历史快照；asOf 查询不返回 displayMeasures。无新增操作、写入字段或存储迁移，权限边界不变。</p>
+<p><strong>指标窗口参数（v1.3）。</strong> <code>window</code> 可选 periods（默认）、halfYear、year；<code>periodCount</code> 默认为 4，若提供必须是 1–1200 的整数，仅 periods 窗口使用该期数。所有窗口包含当前业务周期，以租户时区换算。半年/一年对应月度 6/12 期、季度 2/4 期；年度 year 为 1 期、halfYear 返回 422。日度从向前 6/12 个日历月的同日之后取至今日，月末钳制。非法参数返回 400。响应 <code>seriesWindow</code> 提供 window、periodCount、startPeriod、endPeriod、asOf、timezone；series 按周期倒序，手动缺失保留 null，待确认保持标记。计算指标将真实缺失替换为 0，不将读取错误或冲突当作缺失。</p>
+<p><strong>可绑定计算指标（v1.4）。</strong> 仍为 55 个操作。<code>MetricInput.type/sourceType</code> 增加 calculated，<code>calculation</code> 包含 fn（sum/avg/min/max/ratio）、sourceVersionIds（固定手动来源版本，ratio 两项、其余一项）、window、periodCount；响应还给出派生 sourceMetricIds。创建和编辑复用 POST/PUT metrics，编辑追加版本。列表和 workspaceContext 均返回计算类型，可按原 Goal.targets.metricVersionId 绑定。计算指标 canWrite=false，POST observations 拒绝其版本并返回 422。详情 series 为滚动窗口计算值，增加 calculationNote；零分母/待确认冲突为 missing，来源更正即刻重算绑定目标，旧 asOf 快照保持原结果。新增 005 子类型迁移，权限和幂等契约不变。</p>
+</section><section id="metric-series"><h1>指标模块：数据序列与口径版本</h1>
+<p><strong>当前基线：API 1.6 / SQLite 迁移 006。</strong> 指标主档确定“这是什么指标”，数据序列确定“哪些原始样本可以一起使用”，口径版本确定“按哪套规则解释”。观测同时记下序列和填报版本。以下为当前实现，优先于历史版本说明。</p>
+<p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 306" role="img" aria-labelledby="title desc"><title id="title">指标口径版本、数据序列与填报记录</title><desc id="desc">每个手动口径版本绑定一个数据序列；多版可以共用同一序列。每条记录同时保存数据序列和实际填报版本。</desc>
+<rect width="860" height="306" rx="16" fill="#f8f8fc"/><defs><marker id="arr6" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8" fill="#6d6389"/></marker></defs>
+<g fill="none" stroke="#6d6389" stroke-width="2" marker-end="url(#arr6)"><path d="M197 148H238V75H277"/><path d="M197 148H238V224H277"/><path d="M388 110V185"/><path d="M623 135H565V75H505"/><path d="M623 169H565V224H505"/></g>
+<g fill="white" stroke="#beb8d2"><rect x="24" y="113" width="173" height="70" rx="9"/><rect x="277" y="40" width="228" height="70" rx="9"/><rect x="277" y="189" width="228" height="70" rx="9"/><rect x="623" y="110" width="211" height="82" rx="9"/></g>
+<g text-anchor="middle" font-family="system-ui,sans-serif" fill="#282332" font-size="17"><text x="110" y="143">指标主档</text><text x="391" y="69">口径版本 · V1 / V2</text><text x="391" y="220">原始数据序列</text><text x="729" y="145">填报记录</text></g>
+<g text-anchor="middle" font-family="system-ui,sans-serif" fill="#594f6c" font-size="13"><text x="110" y="166">metric_definition</text><text x="391" y="92">metric_version</text><text x="391" y="244">metric_data_series</text><text x="729" y="169">metric_observation</text><text x="309" y="151">多版可共用</text><text x="564" y="57">填报时的版本</text><text x="565" y="250">取数的序列</text><text x="430" y="289">目标固定引用口径版本；计算规则也固定来源版本，再通过其数据序列取数。</text></g></svg>
+</figure></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>实体</th>
+<th>归属与约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>metric_definition</code></td>
+<td>稳定编码、维护人和当前版本指针。改版不改变指标身份。</td>
+</tr>
+<tr>
+<td><code>metric_data_series</code></td>
+<td>一个手动指标可以有多个序列，一个序列只能属于一个租户内的一个指标。</td>
+</tr>
+<tr>
+<td><code>metric_version_series</code></td>
+<td>每个手动版本恰有一个不可变映射；同一序列可以服务多个版本。复合外键保证版本和序列属于同一指标。计算版不建立此映射。</td>
+</tr>
+<tr>
+<td><code>metric_observation</code></td>
+<td><code>series_id</code> 用于取数，<code>metric_version_id</code> 用于溯源，业务周期、值、证据、填报人及两个时间戳原样保留。写入触发器校验组合；只追加。</td>
+</tr>
+<tr>
+<td><code>metric_calculation</code></td>
+<td>函数、窗口和手动来源版本固定；读取来源版本映射的序列，按固定来源规则取值，不保存派生观测。</td>
+</tr>
+<tr>
+<td><code>plan_node_version</code> / <code>progress_snapshot</code></td>
+<td>目标版本绑定指标版本、基准和阈值；正式快照固化结果、输入观测 ID 和规则版本。修改目标阈值不改指标或序列。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>保存手动版本</h2>
+<p><code>PUT /metrics/{id}</code> 可传 <code>seriesPolicy</code>，只与上一个当前版本比较，不会跳过中间版本找同名旧序列。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>选择</th>
+<th>服务端行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>auto</code>（默认）</td>
+<td>上一版是手动、单位/统计周期/汇总方式相同、里程碑与数值类型不互换，且口径说明和来源说明未变，沿用原序列；其余建新序列。单纯改名、维护人、新鲜度或数值达标方向，无须重填。</td>
+</tr>
+<tr>
+<td><code>new</code></td>
+<td>强制从空序列开始。即使单位相同，若从“签约金额”改为“到账金额”，也应选此项。</td>
+</tr>
+<tr>
+<td><code>reuse</code></td>
+<td>管理员确认样本业务含义相同，用于更正描述、修订措辞等。仍须满足上述单位、周期、汇总、值类型要求；不兼容返回 422，整笔修改回滚。</td>
+</tr>
+</tbody>
+</table></div>
+<p>判断统计对象、组织范围或来源台账是否相同，需要业务判断，不做文本相似度推断。历史上填的是增量还是余额也不能从数值推断，因此改变汇总方式保守地分开。计算版保存新规则后复用来源数据，不提供手动序列选择。</p>
+<h2>读写与回放</h2>
+<ul>
+<li>客户端继续按 <code>metricVersionId</code> 填报，不接收客户端指定的序列 ID。服务端在同一事务内解析所属序列并写入两个标识。更正允许跨兼容版本，必须同序列、同周期且原记录尚未被替代；原值、旧证据和更正时使用的版本均保留。</li>
+<li>周期汇总、缺报时的历史值展示均按 <code>tenant_id + series_id + period</code> 查询；保留观测/接收截止时间过滤、更正去重及冲突判断。缺报展示可查询前序周期，不回填空期。冻结的版本仍用自己的新鲜度规则。不同序列即使属于同一指标也不混算。</li>
+<li>指标详情 <code>versions[].seriesId</code> 标识共享组；“全部口径版本”显示整个指标的填报历史；“仅在 Vn 填报”按<strong>实际写入版本</strong>筛选。某版可以没有亲自录入的记录，但有同序列的可用数值。<code>GET …/observations?versionId=</code> 保持此审计含义。目标证据按绑定的手动序列读取，计算指标仍不因此开放底层原始证据。</li>
+<li>新观测或更正会重算直接使用同序列的当前目标，以及计算来源使用同序列的目标；同一目标一次写入最多重算一次。当前快照规则为 <code>data-series.v3</code> / <code>calculated-series.v2</code>。已存快照和 <code>asOf</code> 回放保留原结果，复盘不套用新规则。</li>
+</ul>
+<h2>迁移、验收与恢复</h2>
+<p>迁移前用 <code>ops/backup.py</code> 在线备份。006 在单个事务中创建序列与映射、回填既有观测的 <code>series_id</code>、校验完整性并登记版本号；不重建业务观测、不修改原版本/值/证据，不更新旧快照或目标绑定。失败回滚，重启不重复执行。</p>
+<p>对旧手动版本仅检查相邻版本。名称、定义、来源、单位、周期、汇总及值类型一致，且后版没有自己的填报、相邻两版均无迁移冲突记录时才自动沿用；否则保留独立序列。历史迁移比日常编辑更保守，因为历史修改没有管理员的业务意图。“KA客户数 → KA客户回访数”不会被猜成同义。已经独立使用的历史序列不自动拼接，不做单位换算或数据搬运。</p>
+<p>验收样例：“新签客户金额”的 V2 与 V1 满足迁移条件。V2 能显示 2026-08 的 150,000 元及 2026-09 的 23,000 元；全指标仍仅两条原始观测，均标为 V1。补录或更正时两个版本看到相同有效数据；另建序列不影响它们。回退部署应先停止写入，再将升级前备份与相应版本的程序配套恢复；升级后的新增业务写入须另行核对，不能用旧库直接覆盖。</p>
+</section></main></html>

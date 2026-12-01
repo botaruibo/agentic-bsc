@@ -1,0 +1,82 @@
+/* Shadcn-inspired compact system: reading first, editing second. */
+:root {
+  color-scheme: light dark;
+  --bg: #fafafa;
+  --surface: #fff;
+  --surface-2: #fafafa;
+  --surface-3: #f4f4f5;
+  --line: #e4e4e7;
+  --line-2: #d4d4d8;
+  --ink: #18181b;
+  --ink-2: #3f3f46;
+  --muted: #71717a;
+  --purple: #6c4bf4;
+  --purple-2: #5a3be0;
+  --purple-weak: #f2effe;
+  --purple-line: #ddd5fd;
+  --primary-fill: var(--purple);
+  --primary-hover: var(--purple-2);
+  --coral: #f15b5d;
+  --coral-2: #de4a4c;
+  --green: #2f9e6b;
+  --green-weak: #eaf7f1;
+  --amber: #ad7013;
+  --amber-weak: #fdf4e5;
+  --red: #bc4242;
+  --red-weak: #fdeeee;
+  --logo-colors: #6c4bf4;
+  --logo-orange: #f2994a;
+  --logo-green: #2f9e6b;
+  --logo-blue: #5b8def;
+  --on-fill: #fff;
+  --scrim: rgb(20 21 28 / 36%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 3%);
+  --shadow-lg: 0 8px 24px rgb(0 0 0 / 12%);
+  --shadow-menu: 0 4px 12px rgb(0 0 0 / 10%);
+  --shadow-login: 0 16px 60px #3825660d;
+  --sans:
+    Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Segoe UI", sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r: 6px;
+  --r-lg: 8px;
+  --control-h: 32px;
+  --control-inline-h: 28px;
+  --row-min-h: 56px;
+  --row-py: 8px;
+  --row-px: 14px;
+  --sidebar: 216px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #1f1f23;
+    --surface-3: #27272a;
+    --line: #303036;
+    --line-2: #45454d;
+    --ink: #fafafa;
+    --ink-2: #d4d4d8;
+    --muted: #a1a1aa;
+    --purple: #a996ff;
+    --purple-2: #c4b7ff;
+    --purple-weak: #30284b;
+    --purple-line: #59477e;
+    --primary-fill: #6c4bf4;
+    --primary-hover: #5a3be0;
+    --green: #83d6ad;
+    --green-weak: #193c32;
+    --red: #ff9b9b;
+    --red-weak: #432b32;
+    --amber: #f6c270;
+    --amber-weak: #413927;
+    --shadow-login: none;
+  }
+}
+/* Touch targets grow only on coarse-pointer devices, not on narrow desktop windows. */
+@media (pointer: coarse) {
+  :root {
+    --control-h: 44px;
+    --control-inline-h: 44px;
+  }
+}

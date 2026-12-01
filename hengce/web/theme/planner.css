@@ -1,0 +1,332 @@
+.planner-modes {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--surface-3);
+}
+.drawer-retire {margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.drawer-retire p {margin:8px 0}
+.drawer-retire .act-danger {color:var(--red);background:var(--red-weak)}
+.planner-modes button {
+  min-height: var(--control-inline-h);
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+}
+.planner-modes button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--purple-2);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+.planner-modes svg {
+  width: 14px;
+  height: 14px;
+}
+.planner-title,
+.tactic-open {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: var(--control-inline-h);
+  justify-content: flex-start;
+  text-align: left;
+  color: var(--ink);
+}
+.planner-title {
+  font: inherit;
+}
+.tactic-open {
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.goal-actions {
+  align-self: start;
+}
+.tactic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 12px;
+}
+.tactic-action {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+.tactic-open {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.planner-title:hover,
+.tactic-open:hover {
+  color: var(--purple);
+  background: transparent;
+}
+.strategy-canvas {
+  overflow: auto;
+  max-width: 100%;
+  max-height: 74vh;
+  min-height: 340px;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background-color: var(--surface-2);
+  background-image: radial-gradient(var(--line-2) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.tree-layout {
+  width: max-content;
+  min-width: 100%;
+  padding: 24px 20px 36px;
+  --branch: var(--purple-line);
+}
+.tree-root,
+.tree-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--purple-2);
+  background: var(--purple-weak);
+  border-radius: var(--r);
+}
+.tree-root {
+  position: relative;
+  width: fit-content;
+  max-width: 260px;
+  margin: auto;
+  padding: 7px 14px;
+  gap: 8px;
+  font-weight: 650;
+  border: 1px solid var(--branch);
+}
+.tree-columns {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+.tree-column {
+  width: clamp(236px, 24vw, 312px);
+  position: relative;
+  padding: 20px 9px 0;
+}
+.tree-root:has(+ .tree-columns:not(:empty))::after,
+.tree-column::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  height: 29px;
+  border-left: 1px solid var(--branch);
+}
+.tree-column::after {
+  top: 0;
+  height: 20px;
+}
+.tree-column::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--branch);
+}
+.tree-column:first-child::before {
+  left: 50%;
+}
+.tree-column:last-child::before {
+  right: 50%;
+}
+.tree-area,
+.tree-goal,
+.tree-tactic {
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+.tree-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px;
+}
+.tree-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.tree-area > span:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tree-goals,
+.tree-tactics {
+  margin-left: 14px;
+  padding: 14px 0 0 12px;
+  border-left: 1px solid var(--branch);
+}
+.tree-goals:empty {
+  display: none;
+}
+.tree-group + .tree-group {
+  margin-top: 8px;
+}
+.tree-goal,
+.tree-tactic {
+  display: grid;
+  justify-content: stretch;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  position: relative;
+  color: var(--ink);
+}
+.tree-goal::before,
+.tree-tactic::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 20px;
+  width: 13px;
+  border-top: 1px solid var(--branch);
+}
+.tree-goal:hover,
+.tree-tactic:hover {
+  border-color: var(--purple);
+  background: var(--surface);
+}
+.tree-goal strong {
+  font-size: 14px;
+}
+.tree-goal small,
+.tree-tactic small {
+  font-weight: 420;
+}
+.tree-facts {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+.tree-tactics {
+  padding-top: 8px;
+}
+.tree-tactic + .tree-tactic {
+  margin-top: 6px;
+}
+.tree-tactic {
+  padding: 8px 10px;
+}
+.tree-empty {
+  font-size: 12px;
+  text-align: center;
+  padding: 18px;
+}
+.plan-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(580px, 100%);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.plan-drawer::backdrop {
+  background: color-mix(in srgb, var(--scrim) 42%, transparent);
+}
+.drawer-top,
+.drawer-head,
+.drawer-tags,
+.drawer-measure,
+.drawer-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-top,
+.drawer-head,
+.drawer-measure {
+  justify-content: space-between;
+}
+.drawer-top {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 16px;
+  color: var(--muted);
+}
+.drawer-top button {
+  font-size: 20px;
+  width: 32px;
+  border-color: transparent;
+}
+.drawer-body {
+  padding: 16px;
+}
+.drawer-body > h2 {
+  font-size: 20px;
+  line-height: 1.35;
+  margin: 8px 0 6px;
+}
+.drawer-head {
+  margin: 16px 0 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+}
+.drawer-head h3 {
+  color: var(--purple-2);
+}
+.drawer-facts > div {
+  padding: 6px 0;
+}
+.drawer-facts dt {
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+.drawer-measure {
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+.drawer-measure progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--purple);
+}
+.drawer-form {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.drawer-form header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .drawer-body {
+    padding: 14px;
+  }
+  .tree-layout {
+    padding-inline: 8px;
+  }
+}

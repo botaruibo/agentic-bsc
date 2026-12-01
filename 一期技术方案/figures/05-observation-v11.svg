@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="独立指标写入及全部引用目标重算" viewBox="0 0 1080 470">
+<title>一次指标写入 → 多目标重算</title>
+<style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849;font-size:14px}.title{font-size:24px;font-weight:650}.head{font-size:17px;font-weight:650}.line{stroke:#719298;stroke-width:1.5;fill:none}.life{stroke:#b7cfcb;stroke-dasharray:5 5}</style>
+<defs><marker id="series-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" fill="none" stroke="#719298"/></marker></defs>
+<rect width="1080" height="470" fill="#f8faf8"/><text class="title" x="28" y="40">一次指标写入 → 多目标重算</text>
+<g fill="white" stroke="#b7cfcb"><rect x="30" y="68" width="180" height="48" rx="8"/><rect x="295" y="68" width="180" height="48" rx="8"/><rect x="560" y="68" width="180" height="48" rx="8"/><rect x="825" y="68" width="220" height="48" rx="8"/></g>
+<text class="head" x="65" y="99">指标填报界面</text><text class="head" x="339" y="99">指标用例</text><text class="head" x="604" y="99">周期计算</text><text class="head" x="873" y="99">SQLite 事务</text>
+<path class="life" d="M120 116V430M385 116V430M650 116V430M935 116V430"/>
+<path class="line" d="M120 160H385" marker-end="url(#series-arrow)"/><text x="134" y="150">1. 版本、时间、值、证据、幂等键</text>
+<path class="line" d="M385 210H935" marker-end="url(#series-arrow)"/><text x="414" y="200">2. 校验维护权限、周期、更正链；追加独立观测</text>
+<path class="line" d="M385 260H650" marker-end="url(#series-arrow)"/><text x="400" y="250">3. 求周期值并找到全部引用目标</text>
+<path class="line" d="M650 310H935" marker-end="url(#series-arrow)"/><text x="666" y="300">4. 应用各目标阈值，追加结果快照</text>
+<path class="line" d="M935 360H385" marker-end="url(#series-arrow)"/><text x="545" y="350">5. 审计与幂等记录同事务提交</text>
+<path class="line" d="M385 410H120" marker-end="url(#series-arrow)"/><text x="145" y="400">6. 返回观测；刷新近期值和目标进展</text>
+</svg>

@@ -1,0 +1,12 @@
+node_modules/
+data/
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+!.env.example
+public/app.js
+public/app.css
+public/pages/

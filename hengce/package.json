@@ -1,0 +1,24 @@
+{
+  "name": "hengce-workspace",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "build": "node --experimental-strip-types ops/build-pages.ts",
+    "start": "node --experimental-strip-types api/server.ts"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "2.0.2",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "decimal.js": "10.5.0",
+    "esbuild": "0.25.12",
+    "fastify": "5.6.2",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  }
+}

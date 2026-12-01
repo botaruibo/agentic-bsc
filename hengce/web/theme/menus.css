@@ -1,0 +1,368 @@
+/* Compact Shadcn-style patterns for read-heavy product pages. */
+.calc-preview{display:grid;gap:5px;padding:12px;background:var(--purple-weak);border:1px solid var(--purple-line);border-radius:var(--r-lg);margin:14px 0}
+.calc-preview strong{font-size:22px}.calc-preview b{font-family:var(--mono);font-weight:550}
+:is(
+    [data-menu="目标与计划"],
+    [data-menu="指标"],
+    [data-menu="对齐"],
+    [data-menu="团队"]
+  )
+  .catalog-head {
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+:is(
+    [data-menu="目标与计划"],
+    [data-menu="指标"],
+    [data-menu="对齐"],
+    [data-menu="团队"]
+  )
+  .catalog-head
+  h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+:is(
+    [data-menu="目标与计划"],
+    [data-menu="指标"],
+    [data-menu="对齐"],
+    [data-menu="团队"]
+  )
+  .catalog-kicker {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  margin-bottom: 3px;
+}
+[data-menu="目标与计划"] .area-panel {
+  padding: 10px 12px;
+}
+[data-menu="目标与计划"] .area-head {
+  padding: 0 0 8px;
+  background: transparent;
+  border-radius: 0;
+}
+[data-menu="目标与计划"] .goal-row {
+  margin: 6px 0 0 9px;
+  padding: 6px 10px;
+  border: 0;
+  border-left: 2px solid var(--purple-line);
+}
+[data-menu="目标与计划"] .goal-row .tactic {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  margin: 2px 0 0;
+  background: var(--surface-2);
+}
+/* Keep text legible; gain density from spacing, not miniature type. */
+.lib-filters {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.lib-filters button {
+  min-height: var(--control-inline-h);
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.lib-filters button[aria-pressed="true"] {
+  color: var(--purple);
+  background: var(--purple-weak);
+}
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(196px, 100%), 1fr));
+  gap: 9px;
+}
+.lib-tile {
+  --tile-faint: var(--muted);
+  position: relative;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 8px 10px 7px;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+.lib-tile:hover,
+.lib-tile:focus-within {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow);
+}
+.lib-type {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--tile-faint);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.lib-name {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.lib-name button {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 0;
+  border-radius: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.lib-name button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+}
+.lib-value {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.lib-delta {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--tile-faint);
+  margin-top: 3px;
+}
+.lib-delta.up {
+  color: var(--green);
+}
+.lib-delta.down {
+  color: var(--red);
+}
+.lib-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+  font-size: 11px;
+  color: var(--tile-faint);
+}
+.lib-foot svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+.lib-foot span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lib-more {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+}
+.lib-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-inline-h);
+  min-height: var(--control-inline-h);
+  border-radius: var(--r);
+  list-style: none;
+  cursor: pointer;
+  padding-inline: 4px;
+  line-height: 12px;
+}
+.lib-more summary:is(:hover, :focus-visible),
+.lib-more[open] summary {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.lib-more summary::-webkit-details-marker {
+  display: none;
+}
+.lib-menu {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: 100%;
+  min-width: 148px;
+  max-width: min(260px, calc(100vw - 32px));
+  padding: 4px;
+  display: grid;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-menu);
+}
+.lib-type .lib-edit {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+}
+.lib-edit::after { content: ""; position: absolute; inset: -5px -3px; }
+.lib-type .lib-edit:hover { color: var(--purple); }
+.lib-menu button.act {
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  justify-content: flex-start;
+}
+.lib-menu button.act:is(:hover,:focus-visible) { background: var(--surface-2); }
+.lib-menu small {
+  padding: 3px 6px;
+}
+.lib-tile:has(details[open]) {
+  z-index: 2;
+}
+@media (hover: hover) {
+  .lib-more:not([open]) summary {
+    opacity: 0;
+  }
+  .lib-tile:hover summary,
+  .lib-tile:focus-within summary {
+    opacity: 1;
+  }
+}
+@media (max-width: 600px) {
+  .lib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lib-tile {
+    padding: 8px;
+  }
+  .lib-value {
+    font-size: 18px;
+  }
+  .lib-more summary {
+    min-width: var(--control-inline-h);
+    text-align: center;
+  }
+}
+.align-view {
+  display: grid;
+  grid-template-columns: minmax(175px, 230px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.align-reference,
+.align-relations {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.align-reference {
+  grid-column: 1;
+  grid-row: 1;
+}
+.align-relations {
+  grid-column: 2;
+  grid-row: 1;
+}
+.align-view .catalog-head {
+  padding: 10px 14px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.align-view .catalog-head h2 {
+  font-size: 13px;
+}
+.align-view .catalog-list {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.align-relations .catalog-list {
+  min-height: 310px;
+  padding: 12px;
+  background:
+    radial-gradient(var(--line-2) 1px, transparent 1px) 0 0 / 18px 18px,
+    var(--surface-2);
+}
+.align-relations .align-row {
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.align-relations .list-empty {
+  background: transparent;
+  padding-top: 84px;
+}
+.align-reference .ref-row {
+  padding: 10px 12px;
+}
+[data-menu="团队"] .catalog-list {
+  padding: 0 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+[data-menu="团队"] .org-row {
+  padding: 8px 0;
+}
+[data-menu="团队"] .org-badge {
+  width: 28px;
+  height: 28px;
+  background: var(--purple-weak);
+  border-radius: 6px;
+}
+[data-menu="团队"] .org-count {
+  background: var(--surface-2);
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+[data-menu="团队"] .org-count strong {
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .align-view {
+    display: flex;
+    flex-direction: column;
+  }
+  .align-view > section {
+    width: 100%;
+  }
+  .align-relations .catalog-list {
+    min-height: 170px;
+  }
+  .align-relations .list-empty {
+    padding: 35px 6px;
+  }
+}

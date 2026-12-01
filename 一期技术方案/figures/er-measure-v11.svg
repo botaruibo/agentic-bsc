@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="独立指标、目标衡量项与共享观测" viewBox="0 0 1060 540">
+<title>指标独立取数 · 目标通过衡量项引用</title>
+<style>text{font-family:system-ui,"PingFang SC",sans-serif;fill:#243849;font-size:14px}.title{font-size:24px;font-weight:650}.head{font-size:17px;font-weight:650}.note{fill:#526d76;font-size:13px}.box{fill:white;stroke:#b7cfcb;stroke-width:1.5}.edge{fill:none;stroke:#568780;stroke-width:2}</style>
+<defs><marker id="metric-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7" fill="none" stroke="#568780"/></marker></defs>
+<rect width="1060" height="540" fill="#f8faf8"/>
+<text class="title" x="28" y="40">指标独立取数 · 目标通过衡量项引用</text>
+<g transform="translate(28 78)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">MetricDefinition 指标</text><text x="16" y="60">编码 · 维护人 · 当前版本</text><text x="16" y="90">未关联目标也可填报</text></g>
+<g transform="translate(386 78)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">MetricVersion 口径版本</text><text x="16" y="60">类型 · 来源 · 周期 · 汇总方式</text><text x="16" y="90">latest / sum / avg · 不可变</text></g>
+<g transform="translate(744 78)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">MetricObservation 观测</text><text x="16" y="60">值 · 周期 · 时间 · 证据</text><text x="16" y="90">无 goalId · 更正追加</text></g>
+<path class="edge" d="M313 136H386" marker-end="url(#metric-arrow)"/><text class="note" x="329" y="122">1 : N</text>
+<path class="edge" d="M671 136H744" marker-end="url(#metric-arrow)"/><text class="note" x="687" y="122">1 : N</text>
+<g transform="translate(28 270)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">MetricMeasure 衡量项</text><text x="16" y="60">稳定 ID · 目标 ID · 指标 ID</text><text x="16" y="90">一对目标与指标一个衡量项</text></g>
+<g transform="translate(386 270)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">GoalVersion 目标版本</text><text x="16" y="60">钉住衡量项与指标口径版本</text><text x="16" y="90">独立阈值 · 基准 · 是否必达</text></g>
+<g transform="translate(744 270)"><rect class="box" width="285" height="116" rx="8"/><text class="head" x="16" y="30">ProgressSnapshot 快照</text><text x="16" y="60">周期值＋目标阈值 → 达标状态</text><text x="16" y="90">规则版本 · 输入集合 · 证据</text></g>
+<path class="edge" d="M170 194V270" marker-end="url(#metric-arrow)"/><text class="note" x="181" y="235">被多个目标引用</text>
+<path class="edge" d="M386 328H313" marker-end="url(#metric-arrow)"/>
+<path class="edge" d="M528 270V194" marker-end="url(#metric-arrow)"/><text class="note" x="540" y="235">固定版本</text>
+<path class="edge" d="M671 328H744" marker-end="url(#metric-arrow)"/>
+<path class="edge" d="M887 194V270" marker-end="url(#metric-arrow)"/><text class="note" x="897" y="235">统一周期值</text>
+<text x="28" y="445">填报一次：所有引用同版本、同周期的目标共享实际值，各自按阈值判定。</text>
+<text class="note" x="28" y="480">旧观测完整归档；跨目标同周期值冲突时待确认。原规划发布和历史快照不修改。</text>
+<text class="note" x="28" y="510">本期类型与来源均为手动。周期内汇总不等于指标树计算，不提供外部连接器。</text>
+</svg>

@@ -1,0 +1,41 @@
+.goal-measures {display:grid;gap:8px;min-width:0;width:100%;text-align:left;font-weight:400}
+.compact-measure {display:grid;gap:3px;min-width:0;font-size:12px;line-height:1.45}
+.compact-measure + .compact-measure {padding-top:7px;border-top:1px solid var(--line)}
+.compact-measure-head,.compact-measure-values {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.compact-measure-head b {font-size:12px;font-weight:600}
+.compact-measure small,.measure-period,.measure-context {font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.compact-measure .track {display:block;height:4px;margin:2px 0;background:var(--surface-3);border-radius:3px;overflow:hidden}
+.compact-measure .track i {display:block;height:100%;background:var(--purple);border-radius:inherit}
+.health-summary {display:flex;gap:4px 14px;flex-wrap:wrap;padding:6px 0;font-size:11px;color:var(--muted);line-height:1.5;font-weight:400}
+.health-summary b {display:inline;color:var(--ink);font-variant-numeric:tabular-nums}
+.area-panel > .health-summary {padding:7px 16px;border-top:1px solid var(--line)}
+.goal-row > .goal-measures {grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px 20px}
+.goal-row > .goal-measures .compact-measure {border:0;padding:0}
+.tactic-open {min-width:0}
+.tactic-progress {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted)}
+.tactic-progress progress {width:96px;height:6px;accent-color:var(--purple)}
+.tactic-progress b {color:var(--ink);font-variant-numeric:tabular-nums}
+.tactic > .goal-measures {grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px 16px}
+.tactic .measure-context {grid-column:1/-1}
+.tactic .compact-measure {border:0;padding:0}
+.tree-root {max-width:340px;flex-wrap:wrap}
+.tree-root > .health-summary {width:100%;justify-content:center}
+.tree-column > .health-summary {padding:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-top:5px}
+.tree-goal .goal-measures,.tree-tactic .goal-measures {padding-top:6px;border-top:1px solid var(--line);margin-top:3px}
+.metric-latest {display:grid;gap:3px;padding:9px 0 12px}
+.metric-latest strong {font-size:20px;margin-left:8px;font-variant-numeric:tabular-nums}
+.metric-latest small {font-size:11px;color:var(--muted)}
+.home-health .health-summary {gap:2px 10px;padding:3px 0 0}
+.home-row .health-summary b {display:inline}
+@media (min-width:1000px) {
+  .goal-row > .goal-measures {grid-template-columns:1fr}
+  .goal-row > .goal-measures > .compact-measure {
+    grid-template-columns:minmax(120px,1fr) minmax(160px,1fr) minmax(200px,1fr);
+    gap:3px 20px;
+  }
+  .goal-row > .goal-measures .compact-measure-head {grid-column:1;grid-row:1}
+  .goal-row > .goal-measures .compact-measure-values {grid-column:2;grid-row:1;justify-content:flex-start;gap:12px}
+  .goal-row > .goal-measures .track {grid-column:3;grid-row:1;align-self:center}
+  .goal-row > .goal-measures .compact-measure > small:not(.measure-period) {grid-column:3;grid-row:2}
+  .goal-row > .goal-measures .measure-period {grid-column:1/3;grid-row:2}
+}
