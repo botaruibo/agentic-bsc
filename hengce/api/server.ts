@@ -457,7 +457,7 @@ const job = setInterval(() => {
 }, 60000);
 job.unref();
 const url = await app.listen({
-  host: "127.0.0.1",
+  host: process.env.HOST || "127.0.0.1",
   port: Number(process.env.PORT || 4317),
 });
 console.log("衡策已启动：" + url);

@@ -25,6 +25,10 @@ Open <http://127.0.0.1:4317/>. On first startup, synthetic demo users and random
 
 See [`hengce/README.md`](hengce/README.md) for routes, behavior, test commands, backup guidance, and implementation details.
 
+## Render demo
+
+The included `render.yaml` creates a free Render web service. During Blueprint setup, provide a strong `HC_TEST_PASSWORD` as a secret environment variable. The free service uses an ephemeral filesystem: redeploying or rebuilding can reset the SQLite database and all demo changes, while the configured demo password remains stable.
+
 ## Scope
 
 This is a test and exploration project. Before any production use, replace demo provisioning, review authorization boundaries, configure managed secrets and storage, and perform an independent security assessment.

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: agentic-bsc-demo
+    runtime: node
+    plan: free
+    rootDir: hengce
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: HC_HTTPS
+        value: "1"
+      - key: HC_TEST_PASSWORD
+        sync: false
