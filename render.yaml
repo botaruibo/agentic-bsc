@@ -15,5 +15,7 @@ services:
         value: 0.0.0.0
       - key: HC_HTTPS
         value: "1"
+      - key: HC_SEED_DB
+        value: seed/demo.sqlite
       - key: HC_TEST_PASSWORD
         sync: false

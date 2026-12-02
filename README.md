@@ -27,7 +27,7 @@ See [`hengce/README.md`](hengce/README.md) for routes, behavior, test commands, 
 
 ## Render demo
 
-The included `render.yaml` creates a free Render web service. During Blueprint setup, provide a strong `HC_TEST_PASSWORD` as a secret environment variable. The free service uses an ephemeral filesystem: redeploying or rebuilding can reset the SQLite database and all demo changes, while the configured demo password remains stable.
+The included `render.yaml` creates a free Render web service. A sanitized SQLite snapshot in `hengce/seed/demo.sqlite` supplies the initial goals, action plans, metrics, observations, and version history. During Blueprint setup, provide a strong `HC_TEST_PASSWORD` as a secret environment variable. The free service uses an ephemeral filesystem: redeploying or rebuilding resets the SQLite database to this demo snapshot, while the configured demo password remains stable.
 
 ## Scope
 

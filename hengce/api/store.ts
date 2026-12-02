@@ -1,6 +1,13 @@
 import { DatabaseSync } from "node:sqlite";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { readFileSync, mkdirSync, chmodSync, writeFileSync } from "node:fs";
+import {
+  readFileSync,
+  mkdirSync,
+  chmodSync,
+  writeFileSync,
+  copyFileSync,
+  existsSync,
+} from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -11,9 +18,24 @@ export const root = fileURLToPath(new URL("../", import.meta.url)),
     readFileSync(resolve(root, "../一期技术方案/openapi.json"), "utf8"),
   );
 export const dbpath = process.env.HC_DB || resolve(root, "data/hengce.sqlite");
+const seedpath = process.env.HC_SEED_DB
+  ? resolve(root, process.env.HC_SEED_DB)
+  : process.env.HC_DB
+    ? ""
+    : resolve(root, "seed/demo.sqlite");
 mkdirSync(dirname(dbpath), { recursive: true, mode: 0o700 });
+const copiedSeed = !existsSync(dbpath) && seedpath && existsSync(seedpath);
+if (copiedSeed)
+  copyFileSync(seedpath, dbpath);
 export const db = new DatabaseSync(dbpath);
 chmodSync(dbpath, 0o600);
+if (copiedSeed && process.env.HC_TEST_PASSWORD) {
+  if (process.env.HC_TEST_PASSWORD.length < 12)
+    throw new Error("HC_TEST_PASSWORD 至少需要 12 个字符");
+  db.prepare(
+    "UPDATE app_user SET password_hash=?, must_change_password=0, auth_epoch=auth_epoch+1",
+  ).run(hashSync(process.env.HC_TEST_PASSWORD));
+}
 export const one = (s, ...v) => db.prepare(s).get(...v),
   all = (s, ...v) => db.prepare(s).all(...v),
   run = (s, ...v) => db.prepare(s).run(...v);
